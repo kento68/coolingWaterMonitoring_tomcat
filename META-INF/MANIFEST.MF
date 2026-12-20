@@ -1,0 +1,4 @@
+Manifest-Version: 1.0
+Implementation-Title: Cooling Water Monitoring
+Implementation-Version: 0.9.8-dev
+

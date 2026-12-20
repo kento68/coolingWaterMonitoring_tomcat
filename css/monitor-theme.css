@@ -1,0 +1,748 @@
+/* 全画面共通。文字階層・操作寸法・状態色をダーク／ライトで同じ役割に割り当てる。 */
+@media screen {
+    :root {
+        color-scheme: dark;
+        --ui-font: "Segoe UI", "Yu Gothic UI", Meiryo, sans-serif;
+        --ui-bg: #181c20;
+        --ui-surface: #1e272f;
+        --ui-raised: #27333d;
+        --ui-control: #202f3b;
+        --ui-hover: #304453;
+        --ui-line: #455966;
+        --ui-text: #e6eef2;
+        --ui-muted: #adc1cc;
+        --ui-focus: #77d8e8;
+        --ui-primary: #1c5665;
+        --ui-primary-text: #f0fcff;
+        --ui-ok-bg: #183930;
+        --ui-ok: #acf0d5;
+        --ui-warn-bg: #41331d;
+        --ui-warn: #ffda94;
+        --ui-bad-bg: #482831;
+        --ui-bad: #ffc5cf;
+        --ui-h2: 1.125rem;
+        --ui-h3: 1rem;
+        --ui-copy: .9375rem;
+        --ui-meta: .8125rem;
+        --ui-input: 36px;
+    }
+    html[data-scada-theme="light"] {
+        color-scheme: light;
+        --ui-bg: #edf3f6;
+        --ui-surface: #f9fcfd;
+        --ui-raised: #e2edf3;
+        --ui-control: #fff;
+        --ui-hover: #dceaf1;
+        --ui-line: #a5bbc8;
+        --ui-text: #20343f;
+        --ui-muted: #456474;
+        --ui-focus: #19738b;
+        --ui-primary: #176476;
+        --ui-primary-text: #fff;
+        --ui-ok-bg: #e1f4eb;
+        --ui-ok: #1a5947;
+        --ui-warn-bg: #fff2ce;
+        --ui-warn: #654705;
+        --ui-bad-bg: #fbe8eb;
+        --ui-bad: #902637;
+    }
+    html body:is([data-signed-in],.login-page) {
+        background: var(--ui-bg);
+        color: var(--ui-text);
+        font-family: var(--ui-font);
+        font-size: var(--ui-copy);
+        line-height: 1.48;
+    }
+    body:is([data-signed-in],.login-page) :is(header,footer,#monitorMenu) {
+        background: var(--ui-raised);
+        border-color: var(--ui-line);
+        color: var(--ui-text);
+    }
+    body:is([data-signed-in],.login-page) header :is(h1,.topright,#clock) { color: var(--ui-text); }
+    body:is([data-signed-in],.login-page) :is(.eyebrow,#loginUser,.app-footer,.footnote,.login-note) { color: var(--ui-muted); }
+    body[data-signed-in] :is(main,.cwm-dialog) :is(h2,h3,h4,p,label,summary),
+    body.login-page .login-card :is(h2,p,label) { overflow-wrap: anywhere; }
+    body[data-signed-in] :is(main,.cwm-dialog) :is(h2,h3,h4), body.login-page .login-card h2 {
+        color: var(--ui-text);
+        font-family: inherit;
+        font-weight: 700;
+        letter-spacing: 0;
+        line-height: 1.32;
+    }
+    body[data-signed-in] main h2, body[data-signed-in] .cwm-dialog h2, body.login-page .login-card h2 {
+        font-size: var(--ui-h2);
+    }
+    body[data-signed-in] main h3 { font-size: var(--ui-h3); }
+    body[data-signed-in] main h4 { font-size: var(--ui-copy); }
+    body[data-signed-in] #monitor :is(.chart,.trend-card) h3 { font-size: .875rem; }
+    body[data-signed-in] main :is(p,label), body[data-signed-in] .cwm-dialog label { color: var(--ui-text); }
+    body[data-signed-in] main :is(.sectionhead p,.extra-card p,.toolbar-time,.metric-model,.limits,.scada-status,.scada-legend,.footnote,.sub:not(.good,.warn,.bad)) {
+        color: var(--ui-muted);
+        font-size: var(--ui-meta);
+        line-height: 1.38;
+    }
+    body[data-signed-in] main :is(.toolbar,.panel,.extra-card,.chart,.trend-card,.settings-card,.scada-readouts,.scada-trend-panel,.mg-kpi,.diagnostic-panel),
+    body[data-signed-in] .cwm-dialog, body.login-page .login-card {
+        background: var(--ui-surface);
+        border-color: var(--ui-line);
+        color: var(--ui-text);
+    }
+    body[data-signed-in] #monitor :is(.scada-heading,.scada-readouts h2,.monitor-diagnostics details[open] > summary) {
+        background: var(--ui-raised);
+        border-color: var(--ui-line);
+    }
+    /* タブのタイトルと本文の始点を、操作欄を基準に揃える。 */
+    body[data-signed-in]:not(.scada-show):not(.fullscreen-monitor) main > .panel {
+        padding: 8px 12px;
+    }
+    body[data-signed-in] main > .panel > .sectionhead {
+        align-items: start;
+        margin-block: 0 8px;
+        gap: 6px 12px;
+    }
+    body[data-signed-in] main > .panel > .sectionhead h2 { margin-top: 0; }
+    body[data-signed-in] main > .panel:not(#monitor) :is(.extra-controls,.history-conditions,.mg-filterbar,.scada-settings,.settings-actions) { gap: 8px 12px; }
+    body[data-signed-in] main > .panel:not(#monitor) :is(label,button,.button) { font-size: .875rem; }
+    body[data-signed-in] main > .panel:not(#monitor) label { gap: 5px 8px; }
+    body:is([data-signed-in],.login-page) :is(input:not([type="checkbox"],[type="radio"],[type="hidden"]),select,textarea,button,.button):not(.scada-sensor,.chart-open,#monitorMenu button) {
+        font-family: inherit;
+        font-size: .875rem;
+        line-height: 1.28;
+        background: var(--ui-control);
+        color: var(--ui-text);
+        border-color: var(--ui-line);
+    }
+    body[data-signed-in] main :is(input:not([type="checkbox"],[type="radio"],[type="hidden"]),select,textarea) { min-height: var(--ui-input); }
+    body:is([data-signed-in],.login-page) :is(.primary,#refresh,#historySearch,#reportRun) {
+        background: var(--ui-primary) !important;
+        color: var(--ui-primary-text) !important;
+    }
+    body:is([data-signed-in],.login-page) :is(a, .goodtext, .badtext) { color: var(--ui-focus); }
+    body:is([data-signed-in],.login-page) :is(a,button,input,select,textarea,summary):focus-visible {
+        outline: 2px solid var(--ui-focus);
+        outline-offset: 1px;
+    }
+    body:is([data-signed-in],.login-page) :is(button,.button):hover:not(:disabled,.primary,.scada-sensor,.chart-open,#monitorMenu button) {
+        background: var(--ui-hover);
+        color: var(--ui-text);
+    }
+    body[data-signed-in] :is(table,.tablewrap,.extra-table) {
+        background: var(--ui-surface);
+        border-color: var(--ui-line);
+        color: var(--ui-text);
+    }
+    body[data-signed-in] :is(main,.cwm-dialog) :is(th,td) {
+        padding: 6px 9px;
+        border-color: var(--ui-line);
+        color: var(--ui-text);
+        font-size: var(--ui-meta);
+        line-height: 1.35;
+        font-variant-numeric: tabular-nums;
+    }
+    body[data-signed-in] :is(main,.cwm-dialog) th { background: var(--ui-raised); }
+    body[data-signed-in] :is(main,.cwm-dialog) table tbody tr { background: var(--ui-surface); }
+    body[data-signed-in] :is(main,.cwm-dialog) table tbody tr:nth-child(even) { background: var(--ui-raised); }
+    body[data-signed-in] :is(main,.cwm-dialog) table tbody tr:hover { background: var(--ui-hover); }
+    body[data-signed-in] :is(.pill,.analysis-summary span) {
+        background: var(--ui-raised);
+        border-color: var(--ui-line);
+        color: var(--ui-text);
+    }
+    body[data-signed-in] :is(.notice,.pill.warn,.sub.warn) {
+        background: var(--ui-warn-bg);
+        color: var(--ui-warn);
+    }
+    body[data-signed-in] :is(.notice.good,.pill.good,.sub.good) {
+        background: var(--ui-ok-bg);
+        color: var(--ui-ok);
+    }
+    body[data-signed-in] :is(.notice.error,.pill.bad,.sub.bad) {
+        background: var(--ui-bad-bg);
+        color: var(--ui-bad);
+    }
+    body[data-signed-in] :is(.mg-good,.mg-kpi.good,.goodtext) { color: var(--ui-ok); }
+    body[data-signed-in] :is(.mg-warn,.mg-kpi.warn) { color: var(--ui-warn); }
+    body[data-signed-in] :is(.mg-bad,.mg-kpi.bad,.badtext), body.login-page .login-card .login-message { color: var(--ui-bad); }
+    body[data-signed-in] :is(.chart,.extra-chart,.mg-summary-chart,#detailPlot) svg text,
+    body[data-signed-in] :is(svg.extra-chart,svg.mg-summary-chart) text {
+        fill: var(--ui-muted);
+        font-family: var(--ui-font);
+    }
+    body[data-signed-in] :is(.chart,#detailPlot) svg line[stroke="#dfe8ed"] { stroke: var(--ui-line); }
+    body[data-signed-in] #heatmap [style*="--heat-tone"] {
+        background: color-mix(in srgb, var(--heat-tone) 22%, var(--ui-surface));
+    }
+}
+@media screen {
+    body[data-signed-in] #monitor > .sectionhead h2 { font-size: var(--ui-h2); }
+    body[data-signed-in] #monitor .scada-heading h2,
+    body[data-signed-in] #monitor .scada-readouts h2,
+    body[data-signed-in] #monitor .scada-trend-panel h2 { font-size: var(--ui-h3); }
+    body[data-signed-in] #monitor .scada-readouts .metric :is(.metric-model,.limits) { font-size: .75rem; }
+}
+
+/* ライトテーマで淡くなりやすい計器とグラフの文字は、背景と対になる色を指定する。 */
+@media screen {
+    body[data-signed-in] > header .topright label,
+    body[data-signed-in] #monitor .scada-readouts .metric-name,
+    body[data-signed-in] #monitor .scada-readouts .metric .value,
+    body[data-signed-in] main .chart-open {
+        color: var(--ui-text);
+    }
+    body[data-signed-in] #monitor .scada-readouts .metric[data-stale="true"] .value,
+    body[data-signed-in] #monitor .scada-readouts .metric .value small {
+        color: var(--ui-muted);
+    }
+    body[data-signed-in] main > .panel:not(#monitor) :is(th,td,.extra-card p) {
+        font-size: .875rem;
+    }
+    html[data-scada-theme="light"] body[data-signed-in] :is(main,.cwm-dialog) svg [stroke="#5dd9ed"] { stroke: #117a90; }
+    html[data-scada-theme="light"] body[data-signed-in] :is(main,.cwm-dialog) svg [stroke="#edb96b"] { stroke: #886016; }
+    html[data-scada-theme="light"] body[data-signed-in] :is(main,.cwm-dialog) svg [stroke="#67d5b5"] { stroke: #1b7760; }
+    html[data-scada-theme="light"] body[data-signed-in] :is(main,.cwm-dialog) svg [stroke="#b3a1ee"] { stroke: #6552ab; }
+    html[data-scada-theme="light"] body[data-signed-in] :is(main,.cwm-dialog) svg [stroke="#c8dce9"] { stroke: #577889; }
+}
+@media screen {
+    body[data-signed-in] #monitor .scada-readouts .metric {
+        color: var(--ui-text);
+        background: var(--ui-surface);
+    }
+}
+
+/* 傾向分析の集計帯は測定カードと同じテーマ面を使用し、項目の長さに応じて折り返す。 */
+@media screen {
+    body[data-signed-in] #trend .analysis-summary {
+        background: var(--ui-surface);
+        color: var(--ui-text);
+        border-color: var(--ui-line);
+        border-radius: 5px;
+        padding: 8px 10px;
+        gap: 6px 8px;
+    }
+    body[data-signed-in] #trend .analysis-summary > span {
+        padding: 3px 7px;
+        border: 1px solid var(--ui-line);
+        border-radius: 4px;
+        font-size: var(--ui-meta);
+        line-height: 1.25;
+    }
+    body[data-signed-in] #trend .trend-controls label.check {
+        min-width: 0;
+        max-width: 100%;
+        white-space: normal;
+        align-items: baseline;
+    }
+    body[data-signed-in] #trend .trend-controls label.check input { flex: none; }
+}
+
+/* 全設備監視。設備名・通信状態・測定値の位置を揃え、長い収集元IDは枠内で折り返す。 */
+@media screen {
+    #overview .overview-filter {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px 16px;
+        margin-block: 0 10px;
+    }
+    #overviewMessage { margin: 0; }
+    #equipmentCards {
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 285px), 1fr));
+        align-items: stretch;
+        gap: 10px;
+    }
+    #equipmentCards .overview-equipment {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        min-width: 0;
+        gap: 8px;
+        padding: 12px;
+    }
+    .overview-heading {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+    }
+    .overview-machine {
+        width: 91px;
+        height: 43px;
+        fill: none;
+        stroke: var(--ui-focus);
+        stroke-width: 1.7;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+    .overview-machine .overview-machine-frame { fill: var(--ui-raised); }
+    #equipmentCards :is(.overview-name,.overview-source,.overview-status) { margin: 0; }
+    .overview-status {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 4px 8px;
+        color: var(--ui-muted);
+        font-size: var(--ui-meta);
+    }
+    .overview-readings {
+        margin: auto 0 0;
+        padding: 2px 0;
+        border-block: 1px solid var(--ui-line);
+    }
+    .overview-reading {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) max-content minmax(3.8em, max-content);
+        align-items: baseline;
+        gap: 3px 7px;
+        padding: 5px 0;
+        font-size: var(--ui-meta);
+    }
+    .overview-reading + .overview-reading { border-top: 1px solid var(--ui-line); }
+    .overview-reading dt { overflow-wrap: anywhere; }
+    .overview-reading dd {
+        margin: 0;
+        text-align: end;
+        font-variant-numeric: tabular-nums;
+    }
+    .overview-reading .overview-quality { color: var(--ui-muted); }
+    .overview-unit {
+        display: inline-block;
+        min-width: 3.7em;
+        margin-inline-start: 4px;
+        text-align: start;
+    }
+    .overview-equipment > button { align-self: start; }
+}
+
+/* 運用・帳票。入力・出力ボタンは必要な幅で左から並べ、運用資料は必要なときだけ展開する。 */
+@media screen {
+    #operations .operations-card {
+        min-width: 0;
+        padding: 12px 14px;
+        margin-block: 0 10px;
+        border: 1px solid var(--ui-line);
+        border-radius: 6px;
+        background: var(--ui-bg);
+    }
+    #operations :is(h3,h4) { margin: 0 0 8px; }
+    #operations .operations-controls {
+        display: flex;
+        justify-content: flex-start;
+        align-items: flex-end;
+        flex-wrap: wrap;
+        gap: 8px 12px;
+    }
+    #operations .report-controls label {
+        display: grid;
+        justify-items: stretch;
+        align-content: start;
+        min-width: 0;
+        max-width: 100%;
+    }
+    #operations .report-controls label[hidden] { display: none; }
+    #operations .report-controls select {
+        min-width: 0;
+        max-width: min(100%, 320px);
+    }
+    #operations .operations-note,
+    #operations #reportMessage {
+        margin: 7px 0;
+        color: var(--ui-muted);
+        font-size: var(--ui-meta);
+    }
+    #operations .operations-result {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px 12px;
+        margin-top: 10px;
+        padding-top: 10px;
+        border-top: 1px solid var(--ui-line);
+    }
+    #operations .operations-result h4 { margin: 0; }
+    #reportTable:empty { display: none; }
+    #operations .operations-support {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 350px), 1fr));
+        gap: 0 10px;
+    }
+    #operations .operations-status {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 8px;
+        padding: 0;
+        margin: 0;
+        list-style: none;
+    }
+    #operations .operations-help > summary { cursor: pointer; }
+    #operations .operations-help > p { margin: 8px 0 0; }
+    #collectionArchitecture {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+        gap: 8px;
+    }
+    #collectionArchitecture:not(:empty) { margin-top: 10px; }
+
+    /* 冷却回路登録。全幅に均等配分するとラベルと入力欄の始点が離れるため、同じ左端を使う。 */
+    body[data-signed-in] #management #mgForms:has(.mg-map-form) { padding: 10px 12px; }
+    #management .mg-map-form {
+        justify-content: flex-start;
+        padding: 0;
+        gap: 8px 12px;
+    }
+    #management .mg-map-form h3 { margin: 0; }
+    #management .mg-map-form label {
+        flex: 0 1 12rem;
+        align-items: stretch;
+        min-width: min(100%, 10.5rem);
+        max-width: 100%;
+        text-align: start;
+    }
+    #management .mg-map-form label:has(select) { flex-basis: 16rem; }
+    #management .mg-map-form label:has([name="remarks"]) { flex-basis: 14rem; }
+    #management .mg-map-form :is(input,select) { width: 100%; }
+}
+
+@media print {
+    /* 帳票の印刷対象は集計条件・結果。監視操作や運用参照欄は画面内で使う。 */
+    #operations :is(.report-controls,.operations-note,.operations-help,.operations-support) { display: none !important; }
+}
+
+/* 傾向分析は項目ごとのカードに推移と統計をまとめる。表示領域が小さい場合は選択式で切り替える。 */
+@media screen {
+    #trend .trend-heading { margin-bottom: 8px; }
+    #scadaTrendIdentity { margin: 3px 0 0; }
+    #trend .trend-controls {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px 12px;
+    }
+    #trend .trend-controls label { white-space: normal; }
+    #trend .trend-controls input { flex: none; }
+    #trend .trend-metric-control, #trend .trend-view-control { display: none; }
+    #trendCards { gap: 9px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    #trendCards .trend-card {
+        min-width: 0;
+        padding: clamp(8px, .85vw, 13px);
+        display: grid;
+        align-content: start;
+        gap: 7px;
+    }
+    #trendCards .trend-card-heading {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 3px 8px;
+    }
+    #trendCards h3, #trendCards h4 { margin: 0; }
+    #trendCards h4 { font-size: var(--ui-meta); margin-block-end: 3px; }
+    #trendCards .trend-direction {
+        margin: 0;
+        padding: 2px 6px;
+        border-radius: 4px;
+        background: var(--ui-raised);
+        color: var(--ui-text);
+        font-size: var(--ui-meta);
+    }
+    #trendCards .trend-average {
+        display: flex;
+        align-items: baseline;
+        gap: 6px;
+        margin: 0;
+        color: var(--ui-muted);
+        font-size: var(--ui-meta);
+    }
+    #trendCards .trend-average strong {
+        font-size: 1.4rem;
+        line-height: 1.2;
+        color: var(--ui-text);
+        font-variant-numeric: tabular-nums;
+    }
+    #trendCards .trend-plot {
+        min-width: 0;
+        border: 1px solid var(--ui-line);
+        border-radius: 5px;
+        background: var(--ui-bg);
+        padding: 6px 6px 1px;
+    }
+    #trendCards .trend-plot svg {
+        display: block;
+        width: 100%;
+        height: clamp(105px, 19vh, 190px);
+        color: var(--ui-muted);
+        font-size: 12px;
+    }
+    #trendCards .trend-plot svg line { stroke: var(--ui-line); }
+    #trendCards .trend-group {
+        min-width: 0;
+        border-top: 1px solid var(--ui-line);
+        padding-block-start: 4px;
+    }
+    #trendCards dl { gap: 1px 8px; line-height: 1.35; font-size: var(--ui-meta); }
+    #trendCards dt { color: var(--ui-muted); }
+    #trend .trend-note { margin: 7px 0 0; }
+
+    /* 検索、出力、結果の順に並べ、別の画面でも入力欄とラベルを左端で揃える。 */
+    body[data-signed-in] :is(#historyPanel,#analysis,#masters,#management)
+        :is(.history-conditions,.extra-controls,.mg-filterbar,.workbench-actions) {
+        display: flex;
+        justify-content: flex-start;
+        align-items: flex-end;
+        flex-wrap: wrap;
+        gap: 7px 10px;
+    }
+    body[data-signed-in] :is(#historyPanel,#analysis,#masters,#management)
+        :is(.history-conditions,.extra-controls,.mg-filterbar) label:not([hidden]) {
+        display: grid;
+        justify-items: stretch;
+        align-items: start;
+        text-align: start;
+        gap: 4px;
+        min-width: 0;
+        max-width: 100%;
+    }
+    body[data-signed-in] :is(#historyPanel,#analysis,#masters,#management)
+        :is(.history-conditions,.extra-controls,.mg-filterbar) label > :is(input,select) {
+        min-width: 0;
+        max-width: min(100%, 30ch);
+    }
+    #historyPanel .workbench-actions, #management .workbench-actions {
+        align-items: center;
+        margin-block: 8px;
+    }
+    :is(#historyPanel,#management) .workbench-actions p { margin: 0; }
+    #historyPanel .history-table { margin-top: 0; }
+    #historyPanel .pagination { justify-content: flex-start; margin-top: 8px; }
+    #masters .extra-controls, #analysis .extra-controls { margin-block: 0 8px; }
+    #settings .settings-card { margin-bottom: 8px; }
+    #settings .settings-card > p { margin-bottom: 8px; }
+    .workbench-disclosure {
+        margin-top: 8px;
+        padding: 8px 10px;
+        border: 1px solid var(--ui-line);
+        border-radius: 5px;
+        background: var(--ui-bg);
+    }
+    .workbench-disclosure > summary {
+        cursor: pointer;
+        font-weight: 600;
+        color: var(--ui-text);
+    }
+    .workbench-disclosure[open] > summary { margin-bottom: 8px; }
+    .workbench-disclosure p { margin-block: 6px; }
+    #analysis .analysis-plot-pair {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+        gap: 8px 14px;
+    }
+    #analysis .analysis-plot-pair > section { min-width: 0; }
+    #analysis .analysis-plot-pair h4 { margin-block: 4px 8px; }
+    #management .management-tools { padding-block: 6px; }
+}
+@media screen and (width < 1100px) {
+    #trend .trend-metric-control { display: flex; }
+    #trendCards { grid-template-columns: minmax(0, 1fr); }
+    #trendCards[data-metric="0"] > :not(:nth-child(1)),
+    #trendCards[data-metric="1"] > :not(:nth-child(2)),
+    #trendCards[data-metric="2"] > :not(:nth-child(3)),
+    #trendCards[data-metric="3"] > :not(:nth-child(4)) { display: none; }
+}
+@media screen and (height < 660px) {
+    #trend .trend-view-control { display: flex; }
+    #trendCards[data-view="chart"] :is(.trend-statistics,.trend-quality),
+    #trendCards[data-view="stats"] :is(.trend-plot,.trend-quality),
+    #trendCards[data-view="quality"] :is(.trend-plot,.trend-statistics) { display: none; }
+}
+@media print {
+    #trend .trend-controls { display: none; }
+    #trendCards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #trendCards .trend-card { break-inside: avoid; }
+    #trendCards svg { width: 100%; max-height: 135px; }
+    #trendCards h4 { margin: 5px 0 2px; }
+}
+
+/* 768px級のPCでは、全項目を同時に比較できるようグラフ高と行間を詰める。 */
+@media screen and (min-width: 1100px) and (min-height: 660px) and (max-height: 850px) {
+    body[data-signed-in] main > #trend .trend-heading { margin-bottom: 5px; }
+    body[data-signed-in] #trend .analysis-summary { padding: 4px 6px; margin-bottom: 6px; }
+    #trendCards .trend-card { gap: 4px; padding: 8px; }
+    #trendCards .trend-plot svg { height: 104px; }
+    #trendCards .trend-group { padding-block-start: 3px; }
+    #trendCards dl { line-height: 1.16; gap: 1px 6px; }
+    #trend .trend-note { margin-top: 4px; }
+}
+
+/* 測定値推移。見出し・拡大操作と描画を別の行に置き、4枠の基準位置を揃える。 */
+@media screen {
+    #monitor .scada-trend-panel .sectionhead { align-items: center; gap: 6px 12px; }
+    #monitor .chart-toggles {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 5px 14px;
+    }
+    #monitor .chart-toggles label { white-space: normal; }
+    #monitor .chart-toggles input { flex: none; }
+    #monitor #charts .chart {
+        display: grid;
+        grid-template-rows: auto minmax(0, 1fr);
+        min-width: 0;
+        padding: 5px 7px 4px;
+        gap: 4px;
+    }
+    #monitor #charts .chart-card-heading {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 6px;
+        align-items: center;
+        min-width: 0;
+    }
+    #monitor #charts .chart-card-heading h3 { margin: 0; overflow-wrap: anywhere; }
+    #monitor #charts .chart-open {
+        position: static;
+        width: auto;
+        min-height: 25px;
+        padding: 3px 6px;
+        white-space: nowrap;
+        background: var(--ui-control);
+        border: 1px solid var(--ui-line);
+    }
+    #monitor #charts .chart-open:hover { background: var(--ui-hover); }
+    #monitor #charts .chart-plot { min-width: 0; min-height: 0; }
+    #monitor #charts .chart-plot svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+        min-height: 0;
+    }
+
+    /* 詳細。操作欄は左端で揃え、統計、描画、一覧の境界を明示する。 */
+    #chartDetail {
+        width: min(940px, calc(100% - 24px));
+        height: min(660px, calc(100dvh - 24px));
+        max-height: calc(100dvh - 24px);
+        padding: clamp(10px, 1.4vw, 16px);
+        overflow: auto;
+    }
+    #chartDetail.detail-no-rows { height: min(440px, calc(100dvh - 24px)); }
+    #chartDetail[open] {
+        grid-template-areas: "heading" "controls" "summary" "plot" "tooltip" "list" "pages";
+        grid-template-rows: auto auto auto minmax(125px, 1fr) auto minmax(46px, auto) auto;
+        gap: 8px;
+    }
+    #chartDetail .dialog-heading { grid-area: heading; }
+    #chartDetail .detail-controls {
+        grid-area: controls;
+        align-items: start;
+        gap: 6px 12px;
+        padding: 7px 9px;
+        background: var(--ui-raised);
+        border-radius: 5px;
+    }
+    #chartDetail .detail-controls label {
+        display: grid;
+        justify-items: stretch;
+        gap: 3px;
+        text-align: start;
+        min-width: 0;
+        max-width: 100%;
+    }
+    #chartDetail .detail-controls :is(select,input) { max-inline-size: 100%; }
+    #detailPan {
+        width: min(32vw, 182px);
+        height: var(--ui-input);
+        margin: 0;
+    }
+    #chartDetail .detail-summary { grid-area: summary; gap: 4px 14px; color: var(--ui-muted); }
+    #detailPlot {
+        grid-area: plot;
+        background: var(--ui-bg);
+        color: var(--ui-muted);
+        border: 1px solid var(--ui-line);
+        border-radius: 5px;
+    }
+    #detailTooltip { grid-area: tooltip; color: var(--ui-text); }
+    #detailTooltip:empty { display: none; }
+    #chartDetail .detail-list {
+        grid-area: list;
+        max-height: min(214px, 30dvh);
+        border: 1px solid var(--ui-line);
+        border-radius: 5px;
+    }
+    #chartDetail .detail-list th { position: sticky; top: 0; }
+    #chartDetail .detail-list .detail-empty-row { text-align: center; color: var(--ui-muted); }
+    #chartDetail .detail-pages { grid-area: pages; font-variant-numeric: tabular-nums; }
+    #chartDetail.detail-no-rows .detail-pages { display: none; }
+}
+@media screen and ((width < 1200px) or (height < 700px)) {
+    #monitor #charts .chart-plot { height: clamp(108px, 17vw, 155px); }
+}
+
+/* 状態変更で隣の欄が動かないよう、状態枠とツールチップの高さを確保する。 */
+@media screen {
+    #plcState { min-inline-size: 14ch; text-align: center; }
+    #monitor .metric .quality { min-block-size: 1.5em; }
+    .overview-status .pill { min-inline-size: 10ch; text-align: center; }
+    #chartDetail #detailTooltip:empty { display: block; }
+    #chartDetail #detailTooltip { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+
+/* 管理資料は閲覧ボタンを見出しと同じ行に置き、狭い画面では自然に折り返す。 */
+@media screen {
+    #operations .management-document-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px 16px;
+    }
+    #operations .management-document-heading h3 { margin: 0; }
+    #operations .management-document-heading .button { flex: none; white-space: nowrap; }
+    #operations .management-document-edit {
+        margin-top: 9px;
+        padding-top: 8px;
+        border-top: 1px solid var(--ui-line);
+    }
+    #operations .management-document-edit summary {
+        width: fit-content;
+        cursor: pointer;
+        color: var(--ui-muted);
+        font-size: var(--ui-meta);
+    }
+    #managementDocumentForm { margin-top: 10px; }
+    #managementDocumentForm > label { flex-basis: 100%; }
+    #managementDocumentFile { width: min(100%, 420px); min-width: 0; padding: 3px; border-radius: 5px; }
+    #managementDocumentFile::file-selector-button {
+        margin-inline-end: 8px;
+        padding: 5px 8px;
+        border: 1px solid var(--ui-line);
+        border-radius: 4px;
+        background: var(--ui-raised);
+        color: var(--ui-text);
+        font: inherit;
+        cursor: pointer;
+    }
+    #managementDocumentStatus:empty { display: none; }
+}
+
+/* 収集元名を見やすくし、狭い画面では親の操作欄に収める。 */
+@media screen {
+    body[data-signed-in] > main > .toolbar > label:has(#source) { min-inline-size: 0; }
+    body[data-signed-in] > main > .toolbar #source {
+        width: clamp(16rem, 29vw, 34rem);
+        max-inline-size: min(66vw, 100%);
+        min-inline-size: 0;
+    }
+}
+/* ラベルと操作欄を近づけ、担当者の開閉状態を矢印で示す。 */
+@media screen {
+    #headerLoginForm { gap: 6px; margin-top: 10px; }
+    #headerLoginForm > label { margin: 6px 0 0; }
+    #headerLoginChoice { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    #headerLoginChoice::after { content: '▾'; }
+    #headerLoginChoice[aria-expanded="true"]::after { content: '▴'; }
+    #headerLoginForm #headerLoginId { padding: 4px; margin: 0; }
+    #headerLoginForm #headerLoginMessage:empty { display: none; }
+}

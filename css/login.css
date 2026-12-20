@@ -1,0 +1,121 @@
+/* 認証画面のヘッダー・入力欄・フッターを画面内に配置する。
+   高倍率や極端に低い画面では、操作できるよう通常のスクロールを許可する。 */
+body.login-page {
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+}
+
+.login-page>header {
+    flex: 0 0 auto;
+    padding: 8px 20px;
+}
+
+.login-page>header h1 {
+    margin: 0;
+    font-size: clamp(18px, 2.8vw, 23px);
+}
+
+.login-page>footer {
+    flex: 0 0 auto;
+    margin: 0;
+    padding: 6px 12px;
+}
+
+.login-stage {
+    flex: 1 0 auto;
+    display: grid;
+    place-items: center;
+    min-width: 0;
+    padding: clamp(8px, 2vh, 24px) 16px;
+}
+
+.login-page .login-card {
+    width: min(100%, 480px);
+    min-width: 0;
+    margin: 0;
+    padding: clamp(16px, 3vh, 28px) clamp(16px, 4vw, 30px);
+    overflow-wrap: anywhere;
+}
+
+.login-page .login-card h2 {
+    margin: 10px 0 14px;
+    font-size: 21px;
+}
+
+.login-page .login-card form {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+}
+
+.login-page .login-card label {
+    display: block;
+    margin: 5px 0 0;
+    text-align: left;
+}
+
+.login-page .login-card input:not([type=hidden]),
+.login-page .login-card select {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    min-height: 42px;
+    padding: 8px 12px;
+    font: inherit;
+}
+
+.login-page .login-card button {
+    width: 100%;
+    margin: 8px 0 0;
+    min-height: 42px;
+}
+
+.login-page .login-card button:disabled {
+    cursor: not-allowed;
+}
+
+.login-page .login-card .login-message {
+    color: #ffb6be;
+    margin: 6px 0;
+    line-height: 1.5;
+}
+
+.login-page .login-card .login-message:empty {
+    display: none;
+}
+
+.login-page .login-card .login-note {
+    margin: 12px 0 0;
+    line-height: 1.5;
+}
+
+@media (max-height: 600px) {
+    .login-stage {
+        padding-block: 8px;
+    }
+
+    .login-page .login-card {
+        padding-block: 12px;
+    }
+
+    .login-page .login-card h2 {
+        margin: 6px 0 8px;
+        font-size: 19px;
+    }
+
+    .login-page .login-card form {
+        gap: 4px;
+    }
+
+    .login-page .login-card label {
+        margin-top: 3px;
+    }
+
+    .login-page .login-card .login-note {
+        margin-top: 8px;
+    }
+}

@@ -1,0 +1,1308 @@
+/* 管制塔ﾃｰﾏ：数値の視認性を優先し、設備状態の色は正常・注意・重大で統一する。 */
+:root {
+    color-scheme: dark;
+    --muted: #9babbb;
+    --line: #2b4053;
+    --navy: #53d4e8;
+    background: #0a121c;
+    color: #e3ecf3;
+    font-family: "Meiryo", sans-serif
+}
+
+body {
+    background: radial-gradient(ellipse at 85% 0, #15314480, transparent 55%), #0a121c;
+    color: #e3ecf3;
+    min-height: 100vh
+}
+
+/* 設備盤を思わせる上部帯。実測の状態表示と装飾を混同させない。 */
+header {
+    background: linear-gradient(110deg, #101e2b, #152b3a 70%, #10202c);
+    border-bottom: 1px solid #3e6478;
+    padding: 12px 24px;
+    position: relative;
+    box-shadow: 0 4px 25px #0005
+}
+
+header:before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 5px;
+    background: #59d8e7
+}
+
+header h1 {
+    border: 0;
+    padding: 0;
+    font-size: 23px;
+    letter-spacing: 2px;
+    margin: 3px 0 0;
+    color: #f3f8fc
+}
+
+header .eyebrow {
+    display: block;
+    font: 10px/1.5 Consolas, monospace;
+    color: #67d2df;
+    letter-spacing: 2.8px
+}
+
+.topright {
+    font-size: 12px
+}
+
+.topright #clock {
+    font: 15px Consolas, monospace;
+    color: #dce9f1
+}
+
+.topright #loginUser {
+    color: #a8bac8
+}
+
+.tabs {
+    background: #0d1924;
+    border-bottom: 1px solid #293d4c;
+    padding: 0 20px;
+    gap: 4px
+}
+
+.tabs button {
+    color: #a3b5c4;
+    background: transparent;
+    border-radius: 0;
+    border-bottom: 2px solid transparent;
+    min-height: 42px;
+    font-size: 12px;
+    letter-spacing: .4px
+}
+
+.tabs button:hover {
+    background: #1a3040;
+    color: #fff
+}
+
+.tabs button[aria-selected=true] {
+    background: linear-gradient(#21415170, #21415120);
+    color: #79e5ee;
+    border-color: #5bd8e5
+}
+
+main {
+    max-width: 1800px
+}
+
+.toolbar {
+    background: #111f2b;
+    border: 1px solid #2c4354;
+    border-radius: 5px;
+    color: #bbcbd7;
+    box-shadow: 0 4px 15px #0002
+}
+
+.toolbar-time {
+    color: #95aabc
+}
+
+/* 操作部は暗い背景でも輪郭を明示し、ﾀﾌﾞﾚｯﾄの操作寸法を維持する。 */
+input,
+select,
+button,
+.button {
+    background: #172b3a;
+    color: #dae8f1;
+    border: 1px solid #3c5668;
+    border-radius: 4px;
+    accent-color: #52cbdc
+}
+
+button:hover,
+.button:hover {
+    background: #254457;
+    color: #fff;
+    border-color: #64bfd0
+}
+
+.primary,
+#refresh,
+#historySearch,
+#reportRun {
+    background: #185869;
+    color: #d8fcff;
+    border-color: #3b92a3
+}
+
+input:focus,
+select:focus,
+button:focus-visible {
+    outline: 2px solid #6bdded;
+    outline-offset: 2px
+}
+
+a {
+    color: #73d9e9
+}
+
+input:disabled,
+button:disabled {
+    opacity: .45
+}
+
+.notice {
+    background: #372c17;
+    color: #f1cc83;
+    border-left: 3px solid #d6a74c;
+    border-radius: 3px
+}
+
+.notice.good {
+    background: #17352e;
+    color: #9fdfc8
+}
+
+.notice.error {
+    background: #3b2028;
+    color: #ffb6be
+}
+
+.sectionhead h2 {
+    font-size: 14px;
+    letter-spacing: 1px;
+    color: #b6cad8
+}
+
+.sectionhead h2:before {
+    content: "";
+    display: inline-block;
+    width: 3px;
+    height: 12px;
+    background: #55cbdc;
+    margin-right: 8px;
+    vertical-align: -1px
+}
+
+.sectionhead p,
+.footnote {
+    color: #96aab9
+}
+
+/* 計器ﾊﾟﾈﾙ：単位と品質を補助情報とし、現在値を最も強く表示する。 */
+.metric {
+    background: linear-gradient(135deg, #192d3d, #12212e);
+    border: 1px solid #365164;
+    border-top: 2px solid var(--accent);
+    border-radius: 5px;
+    box-shadow: 0 7px 16px #0003;
+    position: relative;
+    overflow: hidden
+}
+
+.metric:after {
+    content: "";
+    position: absolute;
+    right: -10px;
+    top: 15px;
+    width: 65px;
+    height: 65px;
+    border: 1px solid #7297ad18;
+    border-radius: 50%;
+    box-shadow: 0 0 0 12px #7297ad08;
+    pointer-events: none
+}
+
+.metric-name {
+    color: #d6e7f1;
+    font-weight: bold;
+    letter-spacing: .8px
+}
+
+.metric-model {
+    font: 10px Consolas, monospace;
+    color: #809bae;
+    letter-spacing: 1px
+}
+
+.metric .value {
+    font-family: Consolas, "Meiryo", monospace;
+    font-size: 34px;
+    letter-spacing: -1px;
+    color: #f1f8ff;
+    font-weight: 600
+}
+
+.value small {
+    color: #91adbf;
+    letter-spacing: 0
+}
+
+.limits {
+    color: #9ab1c2
+}
+
+.pill {
+    background: #293b49;
+    color: #b7c7d3;
+    border: 1px solid #4c647080;
+    border-radius: 3px;
+    font-weight: normal
+}
+
+.pill.good,
+.sub.good {
+    background: #173b32;
+    color: #83e3bd;
+    border-color: #33826a
+}
+
+.pill.warn,
+.sub.warn {
+    background: #46371d;
+    color: #ffce73;
+    border-color: #987b3d
+}
+
+.pill.bad,
+.sub.bad {
+    background: #4b2630;
+    color: #ffabb6;
+    border-color: #a05261
+}
+
+/* ｸﾞﾗﾌの罫線・目盛も暗色ﾃｰﾏへ統一し、品質別の実線・点線は維持する。 */
+.chart,
+.trend-card,
+.extra-card,
+.settings-card {
+    background: #111f2c;
+    border: 1px solid #2f475a;
+    border-radius: 5px;
+    box-shadow: 0 4px 14px #0002
+}
+
+.chart h3,
+.trend-card h3,
+.extra-card h3 {
+    color: #bed3e1;
+    font-size: 12px;
+    letter-spacing: .6px
+}
+
+.chart svg text,
+.extra-chart text {
+    fill: #9ab2c4
+}
+
+.chart svg line[stroke="#dfe8ed"],
+#detailPlot svg line[stroke="#dfe8ed"] {
+    stroke: #2b4051
+}
+
+.chart svg text[fill="#748797"],
+#detailPlot svg text {
+    fill: #8fa8bc
+}
+
+.extra-card p {
+    color: #a8becd
+}
+
+.extra-card {
+    background: #152634
+}
+
+.tablewrap,
+table {
+    background: #111e2a;
+    color: #c9d9e5
+}
+
+th {
+    background: #203646;
+    color: #a9dce6;
+    border-color: #365064
+}
+
+td {
+    border-color: #293f50
+}
+
+tbody tr:hover {
+    background: #203647
+}
+
+.extra-table {
+    border: 1px solid #30495b
+}
+
+thead {
+    color: #b9dce8
+}
+
+.trend-card dt {
+    color: #96afc1
+}
+
+.trend-card dd {
+    color: #ebf4fa
+}
+
+.analysis-summary span {
+    background: #203a4b;
+    color: #bbdce9
+}
+
+.goodtext {
+    color: #86dfbb
+}
+
+.badtext {
+    color: #ffa5ae
+}
+
+footer {
+    background: #0b151f;
+    border-top: 1px solid #304656;
+    color: #849eaf;
+    padding: 7px
+}
+
+footer .app-footer {
+    color: #7f9aaa;
+    font-size: 10px;
+    letter-spacing: 1.5px
+}
+
+/* ﾛｸﾞｲﾝは工場の操作盤を想起させる静かな構図。外部画像・CDNは不要。 */
+body:has(.login-card) {
+    background: linear-gradient(90deg, #0a1420ed, #102936d9), repeating-linear-gradient(0deg, transparent, transparent 39px, #5c9baf25 40px), #0b1923
+}
+
+.login-card {
+    max-width: 480px;
+    background: linear-gradient(145deg, #1b3242, #10212e);
+    border: 1px solid #446174;
+    border-top: 3px solid #57d1e0;
+    box-shadow: 0 22px 70px #0006;
+    border-radius: 6px;
+    margin: 65px auto;
+    padding: 32px
+}
+
+.login-card:before {
+    content: "COOLING WATER / CONTROL ROOM";
+    font: 10px Consolas, monospace;
+    letter-spacing: 2px;
+    color: #6bcdda
+}
+
+.login-card h2 {
+    color: #e7f3fb;
+    letter-spacing: 2px
+}
+
+.login-card p {
+    color: #a2b9c9;
+    font-size: 12px
+}
+
+.login-card button {
+    width: 100%;
+    min-height: 44px
+}
+
+@media(min-width:1100px) and (min-height:700px) {
+    header {
+        padding: 8px 24px
+    }
+
+    .tabs button {
+        min-height: 38px
+    }
+
+    .monitor-panel .value {
+        font-size: 32px
+    }
+
+    .monitor-panel .chart svg {
+        height: 88px;
+        min-height: 88px
+    }
+
+    .monitor-panel .metric {
+        padding: 8px;
+        min-height: 118px
+    }
+
+    footer {
+        padding: 4px
+    }
+}
+
+@media(max-width:900px) {
+    header {
+        padding: 12px 20px
+    }
+
+    .tabs {
+        overflow-x: auto
+    }
+
+    .metric .value {
+        font-size: 32px
+    }
+}
+
+/* 印刷は白地・黒文字に戻して帳票の判読性と印刷ｺｽﾄを優先する。 */
+@media print {
+    :root {
+        color-scheme: light
+    }
+
+    body,
+    main,
+    .panel,
+    .chart,
+    .trend-card,
+    .extra-card,
+    .tablewrap,
+    table {
+        background: white !important;
+        color: black !important;
+        box-shadow: none
+    }
+
+    th,
+    td {
+        background: white !important;
+        color: black !important;
+        border-color: #aaa
+    }
+
+    .chart svg text,
+    .extra-chart text {
+        fill: #333
+    }
+
+    .sectionhead h2,
+    .trend-card dd,
+    .trend-card dt {
+        color: black
+    }
+
+    .login-card {
+        box-shadow: none
+    }
+}
+
+/* 補助ラベルも暗い背景で読み取れるコントラストを確保する。 */
+label,
+.check,
+.toolbar label {
+    color: #b8ccd9
+}
+
+
+/* アプリ内管理者認証ダイアログ */
+dialog {
+    background: #142735;
+    color: #dceaf4;
+    border: 1px solid #528093;
+    border-radius: 6px;
+    max-width: 440px;
+    width: 90%;
+    padding: 26px
+}
+
+dialog::backdrop {
+    background: #0009
+}
+
+dialog label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 16px 0
+}
+
+dialog p {
+    font-size: 13px
+}
+
+#adminError {
+    color: #ffabb6
+}
+
+/* 時計更新で周囲の位置が動かないよう固定幅・等幅数字にする。 */
+.topright #clock {
+    font-variant-numeric: tabular-nums;
+    min-width: 19ch;
+    white-space: nowrap
+}
+
+.metric .value,
+.toolbar-time {
+    font-variant-numeric: tabular-nums
+}
+
+/* ------------------------------------------------------------
+ * 処理概要：PCの監視画面をブラウザの表示領域へ収める
+ * 目的　　：4計器・4グラフ・注意書き・フッターを同時に確認する
+ * 注意点　：固定高さの積算をやめ、残りの高さをグラフへ配分する。
+ *           他タブ・小型端末・印刷は従来のスクロール表示を維持する。
+ * ------------------------------------------------------------ */
+@media screen and (min-width:1000px) and (min-height:540px) {
+    body.fullscreen-monitor:has(#monitor:not([hidden])) {
+        height: 100vh;
+        height: 100dvh;
+        min-height: 0;
+        display: grid;
+        grid-template-rows: auto auto minmax(0, 1fr) auto;
+    }
+
+    body:has(#monitor:not([hidden]))>header {
+        padding: 6px 20px;
+        gap: 12px
+    }
+
+    body:has(#monitor:not([hidden]))>header h1 {
+        font-size: 22px;
+        margin: 0
+    }
+
+    body:has(#monitor:not([hidden]))>.tabs {
+        padding: 0 12px;
+        flex-wrap: nowrap
+    }
+
+    body:has(#monitor:not([hidden]))>.tabs button {
+        min-height: 34px;
+        padding: 6px 10px
+    }
+
+    /* 全画面モードは独立した表示枠。通常の各タブには共通レイアウトを適用する。 */
+    body.fullscreen-monitor:has(#monitor:not([hidden]))>main {
+        width: 100%;
+        min-height: 0;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+    }
+
+    #monitor:not([hidden]) {
+        flex: 1;
+        min-height: 0;
+        display: grid;
+        grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+        gap: 5px;
+    }
+
+    #monitor .sectionhead {
+        margin: 0;
+        gap: 10px;
+        min-width: 0
+    }
+
+    #monitor .sectionhead h2 {
+        font-size: 13px
+    }
+
+    #monitor .sectionhead p {
+        font-size: 11px;
+        margin: 1px 0 0
+    }
+
+    #monitor .sectionhead .check {
+        font-size: 12px
+    }
+
+    #monitor .metrics {
+        gap: 8px;
+        min-height: 0
+    }
+
+    #monitor .metric {
+        min-height: 0;
+        padding: 7px 10px
+    }
+
+    #monitor .metric .value {
+        font-size: 30px;
+        line-height: 1.12;
+        margin: 3px 0
+    }
+
+    #monitor .metric .quality {
+        margin-top: 3px;
+        gap: 3px;
+        font-size: 11px
+    }
+
+    #monitor .metric .limits {
+        margin-top: 3px;
+        font-size: 10px
+    }
+
+    #monitor .metric .pill {
+        font-size: 11px;
+        padding: 2px 5px
+    }
+
+    #monitor #charts {
+        min-height: 0;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-rows: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+    }
+
+    #monitor .chart {
+        min-height: 0;
+        padding: 5px 8px;
+        display: flex;
+        flex-direction: column
+    }
+
+    #monitor .chart h3 {
+        flex: none;
+        font-size: 12px;
+        margin: 0 0 2px
+    }
+
+    #monitor .chart svg {
+        flex: 1;
+        min-height: 0;
+        height: 0;
+        width: 100%;
+        display: block
+    }
+
+    #monitor .footnote {
+        font-size: 10px;
+        line-height: 1.3;
+        margin: 0
+    }
+
+    body[data-signed-in]>footer {
+        margin: 0;
+        padding: 3px;
+        line-height: 1.2
+    }
+}
+
+/* 高さの小さいPCでも計器を残し、余白だけをさらに抑える。 */
+@media screen and (min-width:1000px) and (min-height:540px) and (max-height:650px) {
+    #monitor .metric {
+        padding: 5px 8px
+    }
+
+    #monitor .metric .value {
+        font-size: 26px
+    }
+
+    #monitor .metric .metric-model {
+        font-size: 9px
+    }
+
+    #monitor .metrics {
+        gap: 6px
+    }
+
+    body:has(#monitor:not([hidden]))>header .eyebrow {
+        font-size: 9px
+    }
+}
+
+/* 管理・保全：既存の管制室テーマと統一 */
+#management .mg-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 12px;
+    padding: 10px 0;
+}
+
+#management .mg-form h3 {
+    flex-basis: 100%;
+    margin: 0 0 4px;
+}
+
+#management .mg-form label {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 140px;
+    max-width: 350px;
+}
+
+#management .mg-form input,
+#management .mg-form select {
+    max-width: 100%;
+}
+
+#management #mgTable {
+    max-height: 60vh;
+    overflow: auto;
+    margin-top: 12px;
+}
+
+#management #mgTable td {
+    min-width: 65px;
+    max-width: 320px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+#management #mgTable th {
+    white-space: nowrap;
+}
+
+#management #mgTable button {
+    white-space: nowrap;
+}
+
+#management .mg-form input,
+#management .mg-form select {
+    min-height: 34px;
+    box-sizing: border-box;
+}
+
+#mgConnectionLabel[hidden],
+#mgUnitLabel[hidden] {
+    display: none !important;
+}
+
+/* Ver.0.7.0: 既存テーマを維持し、全画面の操作寸法・一覧・状態表示を整える。 */
+:root {
+    --cwm-surface: #132330;
+    --cwm-subtle: #172b3a;
+    --cwm-border: #344c5e;
+    --cwm-text: #dce8f0;
+    --cwm-accent: #72d6e2
+}
+
+[hidden] {
+    display: none !important
+}
+
+.tabs {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    scrollbar-width: thin;
+    scroll-padding: 12px
+}
+
+.tabs button {
+    flex: none;
+    white-space: nowrap
+}
+
+.tabs button:focus-visible {
+    outline-offset: -3px
+}
+
+.panel:not(.monitor-panel) {
+    padding: 12px 4px 20px
+}
+
+.sectionhead {
+    align-items: center;
+    flex-wrap: wrap
+}
+
+.panel h2 {
+    font-size: 16px;
+    line-height: 1.5
+}
+
+.extra-controls,
+.history-conditions,
+.mg-filterbar {
+    align-items: end;
+    gap: 10px
+}
+
+.extra-controls label,
+.history-conditions label,
+.mg-filterbar label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 12px;
+    min-width: 0
+}
+
+.extra-controls select,
+.mg-filterbar input,
+.mg-filterbar select {
+    max-width: 100%;
+    min-height: 36px
+}
+
+.extra-controls button,
+.mg-filterbar button {
+    min-height: 36px
+}
+
+.tablewrap {
+    border-radius: 5px;
+    overflow: auto
+}
+
+.tablewrap th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    text-align: left
+}
+
+.tablewrap td,
+.tablewrap th {
+    padding: 8px 10px;
+    line-height: 1.45
+}
+
+.tablewrap tbody tr:nth-child(even) {
+    background: #182936
+}
+
+.tablewrap tbody tr:hover {
+    background: #243e4f
+}
+
+.tablewrap table {
+    font-variant-numeric: tabular-nums
+}
+
+#management .extra-controls,
+#management .mg-filterbar {
+    display: flex;
+    flex-wrap: wrap;
+    padding: 12px;
+    background: var(--cwm-surface);
+    border: 1px solid var(--cwm-border);
+    border-radius: 5px;
+    margin: 8px 0
+}
+
+#mgSearch {
+    width: 220px;
+    max-width: 100%
+}
+
+#mgMessage {
+    color: #b4cedb;
+    font-size: 13px;
+    margin: 12px 0
+}
+
+#mgVisual {
+    background: var(--cwm-surface);
+    border: 1px solid var(--cwm-border);
+    border-radius: 5px;
+    padding: 14px;
+    margin: 12px 0
+}
+
+#mgVisual p {
+    color: #a9bfcc;
+    font-size: 12px;
+    margin: 8px 0 0
+}
+
+#mgVisual h3 {
+    margin: 0 0 8px;
+    font-size: 14px
+}
+
+.mg-kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px
+}
+
+.mg-kpi {
+    padding: 12px 14px;
+    border: 1px solid #3b5263;
+    border-left: 3px solid #8aa4b5;
+    border-radius: 4px;
+    background: #192c3a;
+    display: flex;
+    flex-direction: column;
+    gap: 5px
+}
+
+.mg-kpi span {
+    font-size: 12px
+}
+
+.mg-kpi strong {
+    font-size: 25px;
+    font-variant-numeric: tabular-nums
+}
+
+.mg-kpi.bad {
+    border-left-color: #f18b9a;
+    color: #ffb0bb
+}
+
+.mg-kpi.warn {
+    border-left-color: #dfb66a;
+    color: #ffcf84
+}
+
+.mg-kpi.good {
+    border-left-color: #6bd6af;
+    color: #92e5c4
+}
+
+.mg-bad {
+    color: #ffabb6;
+    font-weight: bold
+}
+
+.mg-warn {
+    color: #ffce73;
+    font-weight: bold
+}
+
+.mg-good {
+    color: #83e3bd;
+    font-weight: bold
+}
+
+.mg-summary-chart {
+    display: block;
+    width: 100%;
+    max-height: 340px
+}
+
+.mg-summary-chart text {
+    fill: #c5d7e3;
+    font-size: 11px;
+    font-family: Meiryo, sans-serif
+}
+
+#management .mg-form {
+    padding: 12px;
+    gap: 12px
+}
+
+#management .mg-form label {
+    flex: 1 1 150px
+}
+
+#management .mg-form h3 {
+    color: var(--cwm-accent)
+}
+
+#management #mgTable {
+    max-height: 58vh
+}
+
+#management #mgTable th {
+    font-size: 12px
+}
+
+#management #mgTable td {
+    font-size: 12px
+}
+
+#management #mgTable .mg-bad,
+#management #mgTable .mg-warn,
+#management #mgTable .mg-good {
+    white-space: nowrap
+}
+
+.metric[data-level="critical"] {
+    border-color: #e78696;
+    box-shadow: inset 0 0 0 1px #e78696, 0 4px 14px #0003
+}
+
+.metric[data-level="warning"] {
+    border-color: #dcaa61;
+    box-shadow: inset 0 0 0 1px #dcaa61, 0 4px 14px #0003
+}
+
+.metric[data-stale="true"] .value {
+    color: #a7b8c4
+}
+
+@media screen and (min-width:1000px) and (min-height:540px) {
+    body.fullscreen-monitor:has(#monitor:not([hidden])) {
+        grid-template-rows: minmax(0, 1fr)
+    }
+
+    body.fullscreen-monitor:has(#monitor:not([hidden]))>main {
+        grid-row: 1;
+        padding: 12px
+    }
+
+    body.fullscreen-monitor #monitor .metric .value {
+        font-size: clamp(30px, 3vw, 50px)
+    }
+
+    body.fullscreen-monitor #monitor .metric {
+        padding: 12px
+    }
+
+    body.fullscreen-monitor #monitor .chart svg {
+        min-height: 0
+    }
+}
+
+@media screen and (max-width:900px) {
+    .panel:not(.monitor-panel) {
+        padding: 10px 0
+    }
+
+    .mg-filterbar label,
+    .extra-controls label {
+        flex: 1 1 145px
+    }
+
+    #mgSearch {
+        width: 100%
+    }
+
+    #management .mg-form label {
+        max-width: none
+    }
+
+    #management #mgTable {
+        max-height: 65vh
+    }
+
+    .mg-kpis {
+        grid-template-columns: repeat(2, minmax(0, 1fr))
+    }
+}
+
+@media print {
+    #management #mgTable {
+        max-height: none;
+        overflow: visible
+    }
+
+    #management .mg-filterbar,
+    #management #mgForms,
+    #management .extra-controls,
+    #management #mgReload,
+    #management #mgTable .mg-action {
+        display: none !important
+    }
+
+    #management #mgVisual,
+    .mg-kpi {
+        background: white !important;
+        color: black !important;
+        border-color: #999 !important
+    }
+
+    #management #mgVisual p,
+    .mg-summary-chart text,
+    #mgMessage,
+    .mg-bad,
+    .mg-warn,
+    .mg-good {
+        color: black !important;
+        fill: black !important
+    }
+
+    .mg-summary-chart {
+        max-height: 250px
+    }
+
+    #management tr {
+        break-inside: avoid
+    }
+
+    #management #mgTable td {
+        max-width: none;
+        min-width: 0;
+        font-size: 9px;
+        overflow-wrap: anywhere
+    }
+
+    .tablewrap th {
+        position: static
+    }
+
+    body {
+        height: auto !important;
+        overflow: visible !important
+    }
+}
+
+@media screen and (max-width:600px) {
+    header {
+        padding: 12px 14px
+    }
+
+    header .topright {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        margin-top: 10px
+    }
+
+    .topright #clock {
+        min-width: 0;
+        font-size: 12px
+    }
+
+    .topright button {
+        min-height: 36px
+    }
+
+    .topright #loginUser {
+        max-width: 160px
+    }
+
+    .tabs button {
+        min-height: 42px
+    }
+
+    #management .extra-controls label,
+    #management .mg-filterbar label {
+        align-items: stretch;
+        text-align: left
+    }
+
+    #management #mgTable td {
+        min-width: 90px
+    }
+
+    #management #mgTable td:first-child {
+        min-width: 40px
+    }
+}
+
+/* 診断欄は折りたたみ可能。既存画面の横幅を維持する。 */
+.diagnostic-panel {
+    margin: 8px 0;
+    padding: 8px 12px;
+    border: 1px solid #51616f;
+    border-radius: 4px;
+    min-width: 0
+}
+
+.diagnostic-panel summary,
+.history-diagnostic summary,
+.diagnostic-raw summary {
+    cursor: pointer;
+    font-weight: 600
+}
+
+#diagnosticStatus {
+    font-size: .85em;
+    font-weight: normal
+}
+
+.diagnostic-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 6px 12px;
+    margin: 8px 0
+}
+
+.diagnostic-item {
+    min-width: 0;
+    padding: 4px 0;
+    border-bottom: 1px solid #51616f
+}
+
+.diagnostic-item dt {
+    font-size: .82em
+}
+
+.diagnostic-item dd {
+    margin: 3px 0;
+    overflow-wrap: anywhere
+}
+
+.diagnostic-raw pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    max-height: 180px;
+    overflow: auto;
+    font-size: 11px;
+    max-width: 100%
+}
+
+.history-diagnostic {
+    min-width: 100px;
+    max-width: 360px;
+    white-space: normal;
+    text-align: left
+}
+
+.history-diagnostic .diagnostic-grid {
+    grid-template-columns: 1fr
+}
+
+/* ヘッダー認証と拡大監視は暗色テーマを共用し、ページ本体を移動させずに操作する。 */
+.cwm-dialog {
+    color: #edf5fb;
+    background: #122330;
+    border: 1px solid #4c7488;
+    border-radius: 8px;
+    padding: clamp(8px, 2vw, 20px);
+    box-sizing: border-box;
+    max-width: calc(100% - 16px);
+}
+.cwm-dialog::backdrop { background: rgb(4 12 19 / 82%); }
+.dialog-heading, .detail-controls, .detail-pages, .detail-summary {
+    display: flex;
+    align-items: center;
+    gap: 6px 14px;
+    flex-wrap: wrap;
+}
+.dialog-heading { justify-content: space-between; }
+.dialog-heading h2, #detailTooltip { margin: 0; }
+.login-dialog { width: 420px; }
+.login-dialog form { display: grid; gap: 8px; margin-top: 12px; }
+.login-dialog select, .login-dialog input { width: 100%; box-sizing: border-box; }
+#headerLoginMessage { min-height: 1.4em; margin: 0; }
+
+/* グラフを残り高さへ伸縮させる。一覧だけは極端に低い画面で内部スクロールできる。 */
+.chart-detail {
+    width: min(1120px, 96vw);
+    height: min(800px, 96dvh);
+    max-height: 96dvh;
+    overflow: hidden;
+}
+.chart-detail[open] {
+    display: grid;
+    grid-template-rows: auto auto auto minmax(20px, 1fr) auto minmax(22px, auto) auto;
+    gap: clamp(3px, 1dvh, 9px);
+}
+.detail-controls label { display: flex; align-items: center; gap: 5px; }
+.detail-summary { color: #b9d9e9; font-size: .88rem; }
+#detailPlot { min-width: 0; min-height: 0; }
+#detailPlot svg { display: block; width: 100%; height: 100%; touch-action: manipulation; }
+#detailPlot [hidden] { display: none; }
+#detailTooltip { font-size: .88rem; min-height: 1.4em; }
+.detail-list { overflow: auto; max-height: 27dvh; }
+.detail-list table { width: 100%; }
+.detail-list th, .detail-list td { padding: 3px 8px; text-align: left; }
+.detail-pages { justify-content: center; }
+.chart { position: relative; }
+.chart-open {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    background: transparent;
+    border: 1px solid transparent;
+    text-align: right;
+    align-content: start;
+    color: #b9d9e9;
+}
+.chart-open:hover, .chart-open:focus-visible {
+    background: transparent;
+    border-color: #5dd9ed;
+}

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<web-app xmlns="http://xmlns.jcp.org/xml/ns/javaee" version="4.0">
+    <!-- Servlet/FilterのURLはJavaアノテーションで管理し、web.xmlへ重複定義しない。 -->
+    <display-name>Cooling Water Monitoring</display-name>
+
+    <!-- 初期画面はindex.jsp。未認証時はリアルタイム監視を表示する。 -->
+    <welcome-file-list>
+        <welcome-file>index.jsp</welcome-file>
+    </welcome-file-list>
+
+    <!-- 最新版の120分設定を維持する。IDをURLへ付けず、CookieのJS参照も禁止する。 -->
+    <session-config>
+        <session-timeout>120</session-timeout>
+        <cookie-config>
+            <http-only>true</http-only>
+        </cookie-config>
+        <tracking-mode>COOKIE</tracking-mode>
+    </session-config>
+</web-app>
+

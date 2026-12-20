@@ -1,0 +1,1080 @@
+/* D案の2D監視系統。太い配管に流れを重ね、色に加えて状態と測定値も表示する。 */
+.scada { padding: 12px; border: 1px solid #385262; border-radius: 8px; background: #172027; color: #eef8fc; }
+.scada-heading, .scada-status { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; justify-content: space-between; }
+.scada-heading h2 { margin: 0 0 4px; }
+.scada-status { margin-block: 6px; color: #afd3dc; font-size: .86rem; }
+.scada-diagram { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 99px; --water: #6de5f2; }
+.scada-diagram[data-state="cold"] { --water: #64a8ff; }
+.scada-diagram[data-state="warning"] { --water: #ffd26b; }
+.scada-diagram[data-state="critical"] { --water: #ff6676; }
+.scada-diagram[data-state="unknown"] { --water: #85919a; }
+.scada-pipe { position: absolute; inset-inline: 0; top: 50%; height: 28px; border: 1px solid var(--water); border-radius: 20px; background: color-mix(in srgb, var(--water) 28%, transparent); overflow: hidden; }
+.scada-pipe::after { content: ''; position: absolute; inset: 5px 0; background: repeating-linear-gradient(115deg, transparent 0 12px, var(--water) 13px 19px, transparent 20px 32px); opacity: .52; display: none; }
+.scada-diagram[data-flow="true"] .scada-pipe::after { display: block; animation: scada-flow var(--pipe-speed, 2s) linear infinite; }
+@keyframes scada-flow { to { background-position: 64px 0; } }
+.scada-sensors { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.scada-sensor { padding: 6px 8px; border: 1px solid #517681; border-radius: 5px; background: #17252deb; min-width: 0; }
+.scada-sensor small, .scada-sensor strong { display: block; }
+.scada-sensor small { color: #a9cad5; }
+.scada-sensor strong { font-size: clamp(.95rem, 2vw, 1.5rem); margin-top: 3px; }
+.scada [data-state="warning"]:not(.scada-diagram) { color: #ffd26b; border-color: #ffd26b; }
+.scada [data-state="critical"]:not(.scada-diagram) { color: #ff8793; border-color: #ff6676; }
+html[data-scada-blink="true"] .scada-sensor[data-state="critical"] { animation: scada-alert 1.3s ease-in-out infinite alternate; }
+@keyframes scada-alert { to { box-shadow: 0 0 12px #ff6676; } }
+.scada-machine { position: relative; padding: 8px; background: #17252d; border: 1px solid #5ba2ad; border-radius: 4px; color: #86e0ed; text-align: center; font-size: .8rem; }
+.scada-machine-icon { width: 100px; height: 33px; position: relative; border: 2px solid currentColor; border-top: 0; border-radius: 2px; background: linear-gradient(90deg, transparent 58%, currentColor 58% 60%, transparent 60%); }
+.scada-machine-icon::before, .scada-machine-icon::after { content: ''; position: absolute; border: 2px solid currentColor; }
+.scada-machine-icon::before { width: 26px; height: 23px; left: 6px; top: 1px; border-radius: 2px; }
+.scada-machine-icon::after { width: 44px; height: 9px; right: 6px; top: 9px; transform: skewX(-13deg); }
+.scada-compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.scada-compare h4 { margin: 6px 0; }
+.scada-table { overflow: auto; margin-top: 8px; }
+.scada-table th, .scada-table td { white-space: nowrap; }
+.scada-settings { display: flex; flex-wrap: wrap; gap: 8px; padding-block: 8px; }
+.scada-show > header, .scada-show > nav, .scada-show > footer, .scada-show main > .toolbar,
+.scada-show main > #notice, .scada-show #monitor > :not(.scada) { display: none !important; }
+body.scada-show main, body.scada-show #monitor { display: block !important; }
+.scada-show #scadaShow, .scada-show #scadaDetails { display: none; }
+.scada-show .scada { min-height: 85dvh; display: flex; flex-direction: column; justify-content: center; gap: 2dvh; }
+.scada-show .scada-sensor strong { font-size: clamp(1.5rem, 4vw, 5rem); }
+/* ライトテーマは計測・操作エリアの文字と背景を対で切り替える。 */
+html[data-scada-theme="light"] body { background: #ecf3f6; color: #152733; }
+html[data-scada-theme="light"] :is(header,.tabs,.toolbar,.panel,.scada,.scada-machine,.scada-sensor,.metric,.chart,.extra-card,.cwm-dialog) { background: #f6fbfd; color: #152733; }
+html[data-scada-theme="light"] :is(.scada-status,.scada-sensor small,.scada-machine,.chart svg text) { color: #365965; fill: #365965; }
+html[data-scada-theme="light"] .scada [data-state="warning"]:not(.scada-diagram) { color: #795000; }
+html[data-scada-theme="light"] .scada [data-state="critical"]:not(.scada-diagram) { color: #a21b2a; }
+/* PCでは系統図を追加した後もグラフ行に残り高さを割り当てる。 */
+@media (min-width: 1000px) and (min-height: 540px) {
+    #monitor:not([hidden]) { grid-template-rows: auto auto auto auto minmax(140px, 1fr) auto auto; }
+    #monitor:has(#scadaDetails[open]) { overflow-y: auto; }
+    .scada { padding: 6px 10px; }
+    .scada-diagram { min-height: 78px; }
+    .scada-status { margin-block: 3px; }
+}
+@media (max-width: 800px) {
+    .scada-diagram { grid-template-columns: 1fr; }
+    .scada-sensors { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .scada-machine { justify-self: end; }
+    body:has(.scada) #monitor { min-height: max-content; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .scada-diagram[data-flow="true"] .scada-pipe::after,
+    html[data-scada-blink="true"] .scada-sensor[data-state="critical"] { animation: none; }
+}
+
+/* D案の配色と列構成。全画面とショールームでは左メニューを折りたたむ。 */
+:root {
+    --d-page: #181c20;
+    --d-rail: #20262c;
+    --d-panel: #1c2228;
+    --d-head: #232b33;
+    --d-border: #36434a;
+    --d-text: #dce8ec;
+    --d-muted: #a1b3ba;
+    --d-cyan: #7dc1d0;
+}
+html[data-scada-theme="light"] {
+    --d-page: #e7edf0;
+    --d-rail: #eef4f7;
+    --d-panel: #f6fbfd;
+    --d-head: #e3edf1;
+    --d-border: #a8bec6;
+    --d-text: #203741;
+    --d-muted: #436371;
+    --d-cyan: #277087;
+}
+body, html[data-scada-theme="light"] body { background: var(--d-page); color: var(--d-text); }
+body > header, html[data-scada-theme="light"] body > header {
+    background: var(--d-head);
+    border-color: var(--d-border);
+    color: var(--d-text);
+    align-items: center;
+}
+body > header h1 { font-size: clamp(18px, 1.7vw, 28px); letter-spacing: .08em; }
+body > header .eyebrow { color: var(--d-muted); }
+body > .tabs, html[data-scada-theme="light"] body > .tabs { background: var(--d-rail); border-color: var(--d-border); }
+body > .tabs button { color: var(--d-text); }
+body > .tabs button[aria-selected="true"] { background: color-mix(in srgb,var(--d-cyan) 22%,var(--d-rail)); color: var(--d-text); }
+body > footer { background: var(--d-head); border-color: var(--d-border); }
+#monitor .sectionhead h2 { font-size: clamp(13px, 1.15vw, 19px); }
+#monitor .sectionhead p, #monitor .footnote { color: var(--d-muted); }
+.scada-stage { display: grid; grid-template-columns: minmax(0,3fr) minmax(190px,1fr); gap: 8px; min-height: 0; }
+.scada, html[data-scada-theme="light"] .scada, .scada-readouts, .scada-trend-panel {
+    min-width: 0;
+    min-height: 0;
+    color: var(--d-text);
+    background: var(--d-panel);
+    border: 1px solid var(--d-border);
+    border-radius: 3px;
+}
+.scada { display: flex; flex-direction: column; gap: 0; padding: 0; }
+.scada-heading, .scada-readouts h2 { background: var(--d-head); border-bottom: 1px solid var(--d-border); }
+.scada-heading { padding: 5px 9px; }
+.scada-heading h2, .scada-readouts h2 { font-size: clamp(12px, 1.05vw, 17px); margin: 0; }
+#scadaIdentity { color: var(--d-muted); font-size: .83rem; }
+.scada-status, #scadaDetails, #scadaTourControls { padding: 2px 8px; margin: 0; }
+.scada-status { color: var(--d-muted); gap: 3px 12px; }
+#scadaDetails[open] { max-height: 24vh; overflow: auto; }
+.scada-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 4px 8px; border-top: 1px solid var(--d-border); color: var(--d-muted); font-size: .8rem; }
+.scada-legend span:not(:last-child)::before { content: ''; display: inline-block; width: 13px; height: 4px; margin-right: 5px; border-radius: 2px; background: var(--swatch,#5ac6dc); vertical-align: middle; }
+.scada-legend span:nth-child(2) { --swatch: #729ab2; }
+.scada-legend span:nth-child(3) { --swatch: #e8bd62; }
+.scada-legend span:nth-child(4) { --swatch: #f47780; }
+.scada-legend span:last-child { margin-left: auto; }
+
+/* 配管の太さと透明度を保ったまま、流れは各経路の始点から終点へ進める。 */
+.scada-diagram {
+    display: grid;
+    place-items: center;
+    flex: 1;
+    min-height: 130px;
+    container-type: size;
+    background: repeating-linear-gradient(90deg,transparent 0 28px,#91b2bf09 29px 30px),var(--d-page);
+    --pipe-supply: #56c4de;
+    --pipe-return: #80a8be;
+}
+.scada-diagram[data-state="cold"] { --pipe-supply: #598ee8; --pipe-return: #75a5f0; }
+.scada-diagram[data-state="warning"] { --pipe-supply: #e8bd62; --pipe-return: #e8bd62; }
+.scada-diagram[data-state="critical"] { --pipe-supply: #f47780; --pipe-return: #f47780; }
+.scada-diagram[data-state="unknown"] { --pipe-supply: #77868d; --pipe-return: #77868d; }
+.scada-schematic { position: relative; width: min(94%,214cqh); aspect-ratio: 760 / 355; min-width: 0; }
+.scada-drawing, .scada-sensors { position: absolute; inset: 0; width: 100%; height: 100%; }
+.scada-drawing .supply-pipe { color: var(--pipe-supply); }
+.scada-drawing .return-pipe { color: var(--pipe-return); }
+.scada-drawing :is(.pipe-shell,.pipe-water,.pipe-flow) { fill: none; stroke: currentColor; stroke-linecap: round; }
+.scada-drawing .pipe-shell { stroke-width: 13; opacity: .27; }
+.scada-drawing .pipe-water { stroke-width: 5; opacity: .68; }
+.scada-drawing .pipe-flow { stroke: #ccf5fe; stroke-width: 2; stroke-dasharray: 8 22; opacity: 0; }
+.scada-diagram[data-flow="true"] .pipe-flow { opacity: .92; animation: cwm-circulation var(--pipe-speed,2s) linear infinite; }
+@keyframes cwm-circulation { to { stroke-dashoffset: -30; } }
+.scada-equipment { fill: var(--d-head); stroke: var(--d-cyan); stroke-width: 1.2; }
+.scada-equipment .machine-panel { fill: color-mix(in srgb,var(--d-cyan) 18%,var(--d-panel)); }
+.scada-equipment .meter-link { stroke-dasharray: 3 3; }
+.scada-drawing text { fill: var(--d-muted); font: 11px sans-serif; text-anchor: middle; stroke: none; }
+.scada-drawing .equipment-label, .scada-drawing .flow-label { fill: var(--d-text); font-weight: 600; }
+.scada-sensors { display: block; pointer-events: none; }
+.scada-sensor {
+    pointer-events: auto;
+    position: absolute;
+    width: 15%;
+    min-height: 0;
+    padding: 2px 4px;
+    border-radius: 2px;
+    background: var(--d-head);
+    border: 1px solid var(--d-border);
+    color: var(--d-text);
+    text-align: left;
+    font-size: clamp(9px,1cqh + 5px,13px);
+    line-height: 1.1;
+}
+.scada-sensor:hover, .scada-sensor:focus-visible { border-color: var(--d-cyan); }
+.scada-sensor[data-position="0"] { left: 33%; top: 7%; }
+.scada-sensor[data-position="1"] { left: 48.4%; top: 7%; }
+.scada-sensor[data-position="2"] { left: 42%; top: 83%; }
+.scada-sensor[data-position="3"] { left: 65%; top: 7%; }
+.scada-sensor small { color: var(--d-muted); font-size: .75em; }
+.scada-sensor strong { color: var(--d-cyan); font-size: clamp(10px,2cqh + 5px,21px); white-space: nowrap; }
+
+.scada-readouts { display: flex; flex-direction: column; padding: 0; }
+.scada-readouts h2 { padding: 8px 10px; }
+#monitor .scada-readouts .metrics { display: grid; grid-template-columns: minmax(0,1fr); grid-template-rows: repeat(4,minmax(0,1fr)); gap: 0; flex: 1; }
+#monitor .scada-readouts .metric {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto;
+    grid-template-areas: "name value" "model quality" "limit limit";
+    gap: 1px 5px;
+    align-content: center;
+    padding: 4px 8px;
+    border-radius: 0;
+    border: 0;
+    border-bottom: 1px solid var(--d-border);
+    border-left: 2px solid var(--accent);
+    background: var(--d-panel);
+    color: var(--d-text);
+}
+#monitor .scada-readouts .metric::after { display: none; }
+#monitor .metric-name { grid-area: name; }
+#monitor .metric-model { grid-area: model; }
+#monitor .metric .value { grid-area: value; font-size: clamp(17px,1.7vw,29px); margin: 0; }
+#monitor .metric .quality { grid-area: quality; justify-content: end; margin: 0; }
+#monitor .metric .limits { grid-area: limit; }
+.scada-trend-panel { display: flex; flex-direction: column; gap: 4px; padding: 5px 7px; }
+#monitor .scada-trend-panel #charts { grid-template-columns: repeat(4,minmax(0,1fr)); grid-template-rows: minmax(0,1fr); flex: 1; }
+#monitor .scada-trend-panel .chart { background: var(--d-page); border-color: var(--d-border); color: var(--d-text); }
+#monitor .scada-trend-panel .chart-open { padding: 2px 5px; font-size: .72rem; }
+body.scada-show #monitor > .scada-stage { display: block !important; }
+.scada-show .scada-readouts { display: none; }
+.scada-show .scada-diagram { flex: 1; min-height: 65dvh; }
+
+/* 1366×768と1920×1080ではメニュー・系統図・グラフを同じビューポート内に収める。 */
+@media (min-width: 1200px) and (min-height: 700px) {
+    body:not(.fullscreen-monitor):not(.scada-show), body:not(.fullscreen-monitor):not(.scada-show):has(#monitor:not([hidden])) {
+        display: grid;
+        grid-template-columns: clamp(165px,15.8vw,244px) minmax(0,1fr);
+        grid-template-rows: auto minmax(0,1fr) auto;
+        min-height: 0;
+        height: 100dvh;
+    }
+    body > header, body > footer { grid-column: 1 / -1; }
+    body:not(.fullscreen-monitor):not(.scada-show) > .tabs {
+        grid-row: 2;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        justify-content: flex-start;
+        flex-wrap: nowrap;
+        gap: 0;
+        padding: 9px 0 0;
+        border-right: 1px solid var(--d-border);
+    }
+    body:not(.fullscreen-monitor):not(.scada-show) > .tabs button {
+        flex: 0 0 auto;
+        text-align: left;
+        min-height: clamp(34px,5.6vh,54px);
+        padding: 7px 12px;
+        border-bottom: 1px solid transparent;
+        border-left: 3px solid transparent;
+        border-radius: 0;
+    }
+    body > .tabs button[aria-selected="true"] { border-left-color: var(--d-cyan) !important; }
+    body:not(.fullscreen-monitor):not(.scada-show) > main { grid-column: 2; min-width: 0; min-height: 0; overflow: auto; }
+    #monitor:not([hidden]) { grid-template-rows: auto minmax(0,1fr) clamp(117px,23vh,245px) auto auto; }
+    #monitor:has(.diagnostic-panel[open]) { overflow-y: auto; grid-template-rows: auto minmax(265px,1fr) clamp(117px,23vh,245px) auto auto; }
+    .scada-stage .scada-diagram { min-height: 0; }
+}
+@media (width < 1200px), (height < 700px) {
+    .scada-stage { grid-template-columns: minmax(0,1fr); }
+    .scada-stage .scada-diagram { min-height: 230px; }
+    #monitor .scada-readouts .metrics { grid-template-columns: repeat(2,minmax(0,1fr)); grid-template-rows: auto auto; }
+    #monitor .scada-trend-panel #charts { grid-template-columns: repeat(2,minmax(0,1fr)); grid-template-rows: auto auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .scada-diagram[data-flow="true"] .pipe-flow { animation: none; }
+}
+
+/* 通常監視では系統図を横に広げ、グラフ領域の高さを抑えて配管の表示面積を確保する。 */
+.scada-schematic { width: min(99%, 278cqh); height: 100%; aspect-ratio: auto; }
+.scada-drawing .pipe-shell { stroke-width: 17; opacity: .36; }
+.scada-drawing .pipe-water { stroke-width: 8; }
+.scada-drawing .pipe-flow { stroke-width: 3.8; stroke-dasharray: 12 18; }
+
+@media (min-width: 1200px) and (min-height: 700px) {
+    #monitor:not([hidden]) { grid-template-rows: auto minmax(0,1fr) clamp(118px,19vh,205px) auto auto; }
+    #monitor:has(.diagnostic-panel[open]) { grid-template-rows: auto minmax(265px,1fr) clamp(118px,19vh,205px) auto auto; }
+}
+
+/* ショールームは親から系統図まで高さを確定させる。cqh がゼロになって図がつぶれるのを防ぐ。 */
+body.scada-show, body.scada-show:has(#monitor:not([hidden])) {
+    display: block;
+    height: 100dvh;
+    margin: 0;
+    overflow: hidden;
+}
+body.scada-show > main, body.scada-show #monitor, body.scada-show #monitor > .scada-stage {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    max-height: none;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+}
+body.scada-show .scada {
+    display: grid;
+    grid-template-rows: auto minmax(0,1fr) auto auto auto;
+    justify-content: stretch;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    gap: 0;
+}
+body.scada-show .scada-stage .scada-diagram { min-height: 0; }
+body.scada-show .scada-schematic { width: min(99%,265cqh); }
+body.scada-show .scada-sensor strong {
+    font-size: clamp(11px,min(2.55cqh,2.35cqw),38px);
+    overflow-wrap: normal;
+}
+body.scada-show .scada-sensor { font-size: clamp(10px,min(2cqh,1.7cqw),23px); }
+body.scada-show #scadaTourControls:not([hidden]) { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 6px 10px; }
+
+/* ログイン欄はグローバルのラベル・選択欄の幅指定から独立させる。 */
+#loginDialog { width: min(440px, calc(100vw - 32px)); }
+#headerLoginForm { display: grid; grid-template-columns: minmax(0,1fr); gap: 8px; margin-top: 16px; }
+#headerLoginForm label { display: block; text-align: left; margin-top: 4px; }
+#headerLoginForm :is(select,input:not([type="hidden"])) {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: none;
+    min-height: 42px;
+    padding: 7px 10px;
+    font: inherit;
+}
+#headerLoginMessage { text-align: left; line-height: 1.45; }
+#headerLoginForm button { min-height: 40px; }
+
+/* 操作欄は他の業務画面と同様に基準の文字・高さをそろえる。計測値の強調は別に扱う。 */
+:root { --cwm-control-size: .875rem; --cwm-control-height: 36px; }
+body > header button, body > main :is(button, select, input[type="number"], input[type="datetime-local"]):not(.scada-sensor, .chart-open),
+body > .tabs button, .cwm-dialog :is(button, select) {
+    font-size: var(--cwm-control-size);
+    line-height: 1.25;
+    min-height: var(--cwm-control-height);
+}
+body > header button, body > main button:not(.scada-sensor, .chart-open), .cwm-dialog button {
+    padding: 6px 11px;
+}
+#monitor .sectionhead h2, .scada-heading h2, .scada-readouts h2 {
+    font-size: 1rem;
+    line-height: 1.35;
+}
+#monitor .scada-readouts .metric-name { font-size: .875rem; }
+#monitor .scada-readouts .metric-model, #monitor .scada-readouts .metric .limits { font-size: .75rem; }
+.scada-status, .scada-legend, #scadaIdentity { font-size: .8125rem; line-height: 1.35; }
+.scada-sensor strong { font-size: clamp(.8rem, 3cqw, 1.125rem); }
+body.scada-show .scada-sensor strong { font-size: clamp(.8rem, min(2.55cqh, 2.35cqw), 2.375rem); }
+
+/* Eclipse内ブラウザーや表示倍率変更時も、現在値・流量グラフが右端からはみ出さない。 */
+body > main, body > main > .panel, #monitor .scada-stage, #monitor .scada-trend-panel {
+    box-sizing: border-box;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+}
+#monitor .scada-readouts .metric { grid-template-columns: minmax(0,1fr) minmax(0,auto); }
+#monitor .scada-readouts .metric-model, #monitor .scada-readouts .quality { overflow-wrap: anywhere; }
+#monitor .scada-readouts .quality { flex-wrap: wrap; }
+@media (min-width: 1200px) and (min-height: 700px) {
+    body:not(.fullscreen-monitor):not(.scada-show) > main {
+        grid-row: 2;
+        width: 100%;
+        margin-inline: 0;
+    }
+    body:not(.fullscreen-monitor):not(.scada-show) > footer { grid-row: 3; }
+}
+
+/* 現在値は右端から固定幅の単位列を取り、数字の右端を4項目で共通にする。 */
+#monitor .scada-readouts .metric {
+    grid-template-columns: minmax(0, 1fr) minmax(108px, 49%);
+}
+#monitor .scada-readouts .metric .value {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 6ch;
+    align-items: baseline;
+    gap: 4px;
+    text-align: right;
+    font-size: clamp(16px, 1.65vw, 28px);
+    font-variant-numeric: tabular-nums;
+}
+#monitor .scada-readouts .metric .value small {
+    margin: 0;
+    text-align: left;
+    font-size: .6em;
+    white-space: nowrap;
+    width: 10ch;
+}
+
+/* ショールームの現在値と巡回操作は、それぞれ独立した段に配置する。 */
+#scadaDigital { display: none; }
+body.scada-show .scada {
+    grid-template-rows: auto minmax(0, 1fr) auto auto auto auto;
+}
+
+/* モーダル開閉と認証状態切替で、監視画面の基準位置を保つ。 */
+html { scrollbar-gutter: stable; }
+body > header, body > nav, body > main, body > footer { min-inline-size: 0; }
+body > header { gap: 10px; }
+body > header > div:first-child { min-inline-size: 0; }
+body > header .topright {
+    display: flex;
+    align-items: center;
+    justify-content: end;
+    flex-wrap: wrap;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    gap: 6px 10px;
+}
+body > header .topright #clock { margin: 0; }
+body > header .topright #loginUser {
+    inline-size: 11ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+#headerLogin, #adminModeExit > button { inline-size: 7.5rem; }
+#loginDialog {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    max-height: calc(100dvh - 24px);
+    overflow: auto;
+}
+#headerLoginMessage { overflow-wrap: anywhere; }
+
+/* 表が広い画面では横移動を表の枠内に限定する。操作欄とカードは親幅で折り返す。 */
+main > .panel, main .tablewrap, main .scada-table, main .extra-grid > * { min-inline-size: 0; max-inline-size: 100%; }
+main .tablewrap, main .scada-table { overflow-x: auto; }
+main :is(.toolbar,.sectionhead,.extra-controls,.status-group,.history-conditions,.scada-settings,.mg-filterbar) {
+    min-inline-size: 0;
+    flex-wrap: wrap;
+}
+main :is(.toolbar,.extra-controls,.history-conditions,.scada-settings,.mg-filterbar) label,
+main :is(select,input:not([type="checkbox"],[type="radio"]),button,a.button) { min-inline-size: 0; max-inline-size: 100%; }
+main #source, main #compareSource { max-inline-size: min(22ch, 100%); }
+main :is(.pill,.notice,.metric-name,.overview-card,#scadaIdentity,#scadaDiagnosis) { overflow-wrap: anywhere; }
+#monitor .scada-readouts .metric { min-inline-size: 0; }
+#monitor .scada-readouts .metric .value { grid-template-columns: minmax(0, 1fr) 4ch; }
+#monitor .scada-readouts .metric .value small { width: auto; }
+.scada-stage .scada-schematic, body.scada-show .scada-schematic {
+    width: min(100%, 214cqh);
+    height: auto;
+    aspect-ratio: 760 / 355;
+}
+.scada-sensor strong { font-size: clamp(9px, 1.7cqh + 2px, 16px); white-space: normal; }
+@media (min-width: 1200px) and (min-height: 700px) {
+    html:has(body[data-signed-in]) { scrollbar-gutter: auto; }
+    body:not(.fullscreen-monitor):not(.scada-show) > main { max-width: 100%; }
+}
+@media (max-width: 650px) {
+    body > header { flex-direction: column; align-items: stretch; padding-inline: 12px; }
+    body > header .topright { justify-content: start; }
+    body > main { padding-inline: 8px; }
+    #monitor .scada-readouts .metrics { grid-template-columns: minmax(0, 1fr); }
+    #monitor .scada-trend-panel #charts { grid-template-columns: minmax(0, 1fr); }
+    main :is(.extra-grid,.scada-compare) { grid-template-columns: minmax(0, 1fr); }
+}
+
+#analysis :is(#correlation, #evaluation), #masters #masterTable {
+    max-width: 100%;
+    margin-block: 6px 12px;
+}
+#analysis .extra-chart {
+    display: block;
+    width: min(100%, 700px);
+    height: auto;
+}
+
+/* 配管を横に伸ばしても、ラベルと測定値はHTMLの文字寸法を保つ。 */
+.scada-stage .scada-schematic {
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+}
+body.scada-show .scada-schematic {
+    width: min(100%, 235cqh);
+    height: 100%;
+}
+.scada-sensor {
+    width: 18%;
+    font-size: clamp(10px, 1.1cqh + 8px, 15px);
+    line-height: 1.15;
+}
+.scada-sensor[data-position="0"] { left: 29%; top: 4%; }
+.scada-sensor[data-position="1"] { left: 48%; top: 4%; }
+.scada-sensor[data-position="2"] { left: 40%; top: auto; bottom: 2%; }
+.scada-sensor[data-position="3"] { left: 67%; top: 4%; }
+.scada-sensor small { overflow-wrap: anywhere; }
+.scada-sensor strong { font-size: clamp(11px, 2cqh + 7px, 20px); }
+
+/* 状態バッジは数字と別の行に置き、過去値・判定不可が重なっても上下のカードにかからない。 */
+.scada-stage { grid-template-columns: minmax(0, 1fr) clamp(246px, 26%, 420px); }
+#monitor .scada-readouts .metric {
+    grid-template-columns: minmax(0, 1fr) minmax(113px, 44%);
+    grid-template-areas: "name value" "model model" "quality limit";
+    align-content: center;
+    column-gap: 8px;
+    row-gap: 3px;
+    padding: 5px 9px;
+}
+#monitor .scada-readouts .metric .quality {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    justify-content: start;
+    font-size: .75rem;
+    gap: 2px 5px;
+}
+#monitor .scada-readouts .metric .limits {
+    grid-column: 1 / -1;
+    grid-row: 4;
+    font-size: .72rem;
+    margin: 0;
+}
+#monitor .scada-readouts .metric-name { line-height: 1.23; }
+@media (width < 1200px), (height < 700px) {
+    .scada-stage { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 650px) {
+    .scada-stage .scada-schematic { width: min(100%,214cqh); height: auto; aspect-ratio: 760 / 355; }
+    .scada-sensor { width: 19%; padding: 2px; font-size: 9px; }
+    .scada-sensor strong { font-size: 10px; }
+}
+
+/* PCでは全タブで同じ画面枠を使用する。表やグラフが長い場合は本文枠の中だけがスクロールする。 */
+@media screen and (min-width: 1200px) and (min-height: 700px) {
+    body[data-signed-in]:not(.scada-show):not(.fullscreen-monitor) {
+        height: 100dvh;
+        min-height: 0;
+        grid-template-rows: auto minmax(0, 1fr) auto;
+        overflow: hidden;
+    }
+    body[data-signed-in]:not(.scada-show):not(.fullscreen-monitor) > header {
+        padding: 6px 20px;
+        gap: 12px;
+    }
+    body[data-signed-in]:not(.scada-show):not(.fullscreen-monitor) > main {
+        align-self: stretch;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        height: 100%;
+        max-height: 100%;
+        min-height: 0;
+        overflow-x: hidden;
+        overflow-y: auto;
+        scrollbar-gutter: stable;
+        contain: layout;
+        padding: 6px 12px 4px;
+    }
+    body[data-signed-in]:not(.scada-show):not(.fullscreen-monitor) > footer {
+        padding: 3px;
+        line-height: 1.2;
+    }
+}
+@media screen and (min-width: 1200px) and (min-height: 700px) {
+    body[data-signed-in] > header h1 { font-size: 22px; margin: 0; }
+    /* 同じスクロール領域で、監視は残り高に収まり、長い一覧は内容に応じて縦に伸びる。 */
+    body[data-signed-in]:not(.scada-show):not(.fullscreen-monitor) > main > :not(#monitor) { flex: none; }
+}
+
+/* 操作欄・通知帯は全9タブで同じ幅、間隔、入力寸法を使用する。 */
+@media screen {
+    body[data-signed-in]:not(.scada-show):not(.fullscreen-monitor) > main > .toolbar {
+        margin: 0 0 5px;
+        padding: 4px 8px;
+        gap: 8px;
+    }
+    body[data-signed-in]:not(.scada-show):not(.fullscreen-monitor) > main > .toolbar :is(select,button) {
+        padding: 4px 8px;
+    }
+    body[data-signed-in]:not(.scada-show):not(.fullscreen-monitor) > main > #notice {
+        margin: 0 0 5px;
+        padding: 5px 9px;
+        font-size: 12px;
+    }
+}
+@media screen and (min-width: 1200px) and (min-height: 700px) {
+    body[data-signed-in]:not(.scada-show):not(.fullscreen-monitor) > main > :is(.toolbar,#notice) {
+        margin-bottom: 0;
+    }
+}
+
+/* 共通ヘッダーや凡例と離し、対応するセンサーの近くに同じ幅の測定カードを並べる。 */
+.scada-schematic .scada-sensor { width: 16%; }
+.scada-schematic .scada-sensor[data-position="0"] { left: 29.3%; top: 3%; }
+.scada-schematic .scada-sensor[data-position="1"] { left: 46.3%; top: 3%; }
+.scada-schematic .scada-sensor[data-position="2"] { left: 41.5%; bottom: 3%; }
+.scada-schematic .scada-sensor[data-position="3"] { left: 63.3%; top: 3%; }
+.scada-sensor-leaders path {
+    fill: none;
+    stroke: var(--d-cyan);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+    opacity: .7;
+}
+body.scada-show .scada-schematic { width: min(97%, 228cqh); }
+body.scada-show .scada-schematic .scada-sensor[data-position="0"],
+body.scada-show .scada-schematic .scada-sensor[data-position="1"],
+body.scada-show .scada-schematic .scada-sensor[data-position="3"] { top: min(10%, 68px); }
+body.scada-show .scada-schematic .scada-sensor[data-position="2"] { bottom: min(7%, 52px); }
+#monitor .scada-readouts .metric { align-content: space-evenly; }
+#monitor .scada-readouts .metric .value { column-gap: 6px; }
+
+/* 現在値の各カードは3行に収める。限界値の説明はツールチップと既存の詳細欄に表示する。 */
+#monitor .scada-readouts .metrics {
+    grid-auto-rows: minmax(64px, 1fr);
+    grid-template-rows: repeat(4, minmax(64px, 1fr));
+    overflow-y: auto;
+}
+#monitor .scada-readouts .metric {
+    grid-template-areas: "name value" "model limit" "quality quality";
+    grid-template-rows: auto auto auto;
+    align-content: center;
+    gap: 3px 7px;
+    padding: 4px 8px;
+}
+#monitor .scada-readouts .metric .value {
+    line-height: 1.08;
+    font-size: clamp(16px, 1.55vw, 26px);
+}
+#monitor .scada-readouts .metric .metric-model { font-size: .7rem; letter-spacing: 0; line-height: 1.16; }
+#monitor .scada-readouts .metric .limits {
+    grid-area: limit;
+    justify-self: end;
+    align-self: center;
+    line-height: 1.16;
+    text-align: right;
+}
+#monitor .scada-readouts .metric .quality { grid-area: quality; line-height: 1.15; }
+#monitor .scada-readouts .metric :is(.pill,.metric-reference) {
+    line-height: 1.15;
+    padding-block: 1px;
+    white-space: nowrap;
+}
+main #source { max-inline-size: min(29ch, 100%); }
+@media (width < 1200px), (height < 700px) {
+    #monitor .scada-readouts .metrics { grid-template-rows: auto; }
+}
+
+/* 通常監視の系統図に上下の余白を取り、横長に見えないように幅を制限する。 */
+@media screen and (min-width: 1200px) and (min-height: 700px) {
+    body:not(.scada-show) #monitor:not([hidden]) {
+        grid-template-rows: auto minmax(0, 1fr) clamp(104px, 15vh, 165px) auto auto;
+    }
+    body:not(.scada-show) #monitor:has(.diagnostic-panel[open]) {
+        grid-template-rows: auto minmax(265px, 1fr) clamp(104px, 15vh, 165px) auto auto;
+    }
+    /* 系統図の外枠を短くし、空いた横幅を現在値の欄へ割り当てる。 */
+    body:not(.scada-show) #monitor .scada-stage {
+        grid-template-columns: minmax(0, .97fr) minmax(246px, 1fr);
+    }
+    body:not(.scada-show) .scada-stage .scada-schematic {
+        width: min(90%, 280cqh);
+        height: calc(100% - 12px);
+    }
+}
+
+/* 左のメニューは一時表示にし、開閉で監視や分析の横幅を変えない。 */
+#monitorMenu[hidden] { display: none !important; }
+#monitorMenu:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    position: fixed;
+    z-index: 20;
+    inset: max(0px, var(--cwm-menu-top, 56px)) auto 0 0;
+    width: min(244px, 86vw);
+    padding: 7px 0;
+    border-right: 1px solid var(--d-border);
+    box-shadow: 8px 0 18px #0005;
+    overflow: auto;
+}
+#monitorMenu:not([hidden]) button { flex: 0 0 auto; text-align: left; padding-inline: 12px; }
+@media screen and (min-width: 1200px) and (min-height: 700px) {
+    body[data-signed-in]:has(#monitor):not(.fullscreen-monitor):not(.scada-show) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    body[data-signed-in]:has(#monitor):not(.fullscreen-monitor):not(.scada-show) > main {
+        grid-column: 1;
+    }
+    body:not(.scada-show) #monitor:not([hidden]) {
+        grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+    }
+    body:not(.scada-show) #monitor:has(.diagnostic-panel[open]) {
+        grid-template-rows: auto minmax(265px, 1fr) auto auto auto;
+    }
+    #monitor .scada-readouts .metrics {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-template-rows: minmax(64px, auto);
+        overflow: visible;
+    }
+    #monitor .scada-trend-panel #charts {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-rows: repeat(2, minmax(0, 1fr));
+    }
+}
+#monitor .scada-trend-panel .sectionhead { padding: 3px 2px; }
+#monitor .scada-trend-panel #charts { display: grid; }
+.scada-trend-panel h2 { color: var(--d-text); }
+.scada-show #monitor .scada-trend-panel { display: none; }
+
+/* 開いたメニューは本文とは別の列に置き、操作欄や計測表示を覆わない。 */
+#monitorMenu:not([hidden]) {
+    position: static;
+    inset: auto;
+    width: 146px;
+    box-shadow: none;
+    padding: 4px 0;
+}
+#monitorMenu:not([hidden]) button { padding-inline: 8px; white-space: nowrap; }
+@media screen and (min-width: 1200px) and (min-height: 700px) {
+    body[data-signed-in]:has(#monitor):has(#monitorMenu:not([hidden])):not(.fullscreen-monitor):not(.scada-show) {
+        grid-template-columns: 146px minmax(0, 1fr);
+    }
+    body[data-signed-in]:has(#monitor):has(#monitorMenu:not([hidden])):not(.fullscreen-monitor):not(.scada-show) > main {
+        grid-column: 2;
+    }
+    #monitorMenu:not([hidden]) { grid-column: 1; grid-row: 2; min-height: 0; }
+}
+@media screen and ((width < 1200px) or (height < 700px)) {
+    #monitorMenu:not([hidden]) { width: fit-content; max-width: 100%; }
+}
+.fullscreen-monitor #monitorMenu, .scada-show #monitorMenu { display: none !important; }
+
+/* 4枚の測定カードは取付位置にかかわらず、同じ文字・余白・枠寸法で表示する。 */
+@media screen and (min-width: 1200px) and (min-height: 700px) {
+    .scada-schematic .scada-sensor {
+        display: grid;
+        grid-template-rows: auto minmax(0, 1fr) auto;
+        align-content: center;
+        block-size: clamp(46px, 17cqh, 66px);
+    }
+    body.scada-show .scada-schematic .scada-sensor {
+        block-size: clamp(65px, 13cqh, 110px);
+    }
+}
+
+/* 開いたメニューの題目を、選択項目と区別できるように表示する。 */
+#monitorMenuTitle {
+    margin: 0;
+    padding: 7px 10px 8px;
+    border-bottom: 1px solid var(--d-border);
+    color: var(--d-muted);
+    font-size: .875rem;
+    line-height: 1.25;
+}
+#monitorMenu .monitor-menu-items { display: flex; flex-direction: column; min-width: 0; }
+
+/* ズームで表示領域が不足すると、固定高の監視枠から縦に読めるレイアウトへ切り替える。 */
+@media screen and ((width < 1200px) or (height < 700px)) {
+    body[data-signed-in]:not(.scada-show):not(.fullscreen-monitor) {
+        display: block;
+        width: 100%;
+        height: auto;
+        min-height: 100dvh;
+        overflow: visible;
+    }
+    body[data-signed-in]:not(.scada-show) > main,
+    body[data-signed-in]:not(.scada-show):has(#monitor:not([hidden])) > main {
+        display: block;
+        height: auto;
+        max-height: none;
+        min-height: 0;
+        width: 100%;
+        padding: 8px;
+        overflow: visible;
+        contain: none;
+    }
+    #monitor:not([hidden]) {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        height: auto;
+        overflow: visible;
+    }
+    #monitor .scada-stage .scada-diagram { min-height: clamp(180px, 47vw, 390px); }
+    #monitor .scada-trend-panel #charts { grid-auto-rows: auto; grid-template-rows: auto; }
+    #monitor .scada-trend-panel .chart svg { height: auto; flex: none; }
+    #monitor .scada-readouts .metrics { overflow: visible; }
+    #monitor .scada-readouts .metric { min-height: 70px; }
+    #monitorMenu:not([hidden]) { max-height: min(70dvh, 400px); overflow-y: auto; }
+    body.scada-show, body.scada-show:has(#monitor:not([hidden])) { height: auto; overflow: visible; }
+    body.scada-show .scada { height: auto; }
+    body.scada-show .scada-stage .scada-diagram { min-height: clamp(170px, 47vw, 380px) !important; }
+}
+
+/* 担当者数が多くてもネイティブのドロップダウンを画面外に開かず、フォーム内の一覧だけをスクロールする。 */
+ #headerLoginForm #headerLoginId { width: 100%; min-height: 42px; }
+#headerLoginForm #headerLoginId option {
+    padding: 4px 7px;
+}
+
+/* 画面下部に診断と安定度をまとめる。折りたたみ時の高さをそろえ、系統図の縦幅を確保する。 */
+.monitor-diagnostics {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+}
+#monitor .monitor-diagnostics > .diagnostic-panel {
+    padding: 0;
+    margin: 0;
+    min-width: 0;
+    max-height: none;
+    overflow: visible;
+    border-color: var(--d-border);
+    background: var(--d-panel);
+}
+#monitor .monitor-diagnostics > .diagnostic-panel > summary {
+    padding: 4px 9px;
+    line-height: 1.2;
+}
+#monitor .monitor-diagnostics > details[open] > summary {
+    border-bottom: 1px solid var(--d-border);
+    background: var(--d-head);
+}
+#diagnosticBody, .scada-detail-body { padding: 8px 10px; }
+.scada-detail-body p { margin: 0 0 8px; color: var(--d-muted); }
+.scada-detail-body h3 { margin: 12px 0 4px; font-size: .92rem; }
+.scada-detail-controls {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+    gap: 8px;
+}
+.scada-detail-controls label {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(62px, 90px);
+    align-items: center;
+    gap: 6px;
+}
+.scada-detail-controls input { width: 100%; }
+.scada-detail-body .scada-table { margin-top: 3px; }
+.scada-detail-body .scada-table table { width: 100%; }
+@media screen and (min-width: 1200px) and (min-height: 700px) {
+    body:not(.scada-show) #monitor:has(.monitor-diagnostics > details[open]) {
+        display: flex;
+        flex-direction: column;
+        overflow-y: auto;
+        overflow-x: hidden;
+    }
+    /* 展開した内容を通常の縦順で流し、残り高さの取り合いで各欄が重なるのを防ぐ。 */
+    #monitor:has(.monitor-diagnostics > details[open]) > * {
+        flex: none;
+    }
+    #monitor:has(.monitor-diagnostics > details[open]) > .scada-stage {
+        block-size: min(var(--cwm-closed-stage-height, 52vh), calc(100dvh - 120px));
+    }
+}
+
+/* 診断2欄は別々の高さを持たせ、展開時にも現在値の下から順番に並べる。 */
+.monitor-diagnostics { display: flex; flex-direction: column; align-items: stretch; }
+.monitor-diagnostics > details { flex: none; }
+.monitor-diagnostics .scada-table tbody tr {
+    color: var(--d-text);
+    background: var(--d-panel);
+}
+.monitor-diagnostics .scada-table tbody tr:nth-child(even) {
+    background: var(--d-head);
+}
+.scada-detail-controls {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr));
+}
+.scada-detail-controls label {
+    grid-template-columns: minmax(0, max-content) minmax(62px, 90px);
+    justify-content: start;
+    gap: 8px;
+}
+
+/* 狭いメニューでも選択中の項目と各操作を見分けやすくする。 */
+#monitorMenuTitle {
+    color: var(--d-text);
+    font-weight: 700;
+    padding: 8px 11px;
+}
+#monitorMenu .monitor-menu-items { gap: 2px; padding: 5px; }
+#monitorMenu:not([hidden]) .monitor-menu-items button {
+    width: 100%;
+    min-height: 36px;
+    padding: 5px 6px;
+    border: 1px solid transparent;
+    border-left: 3px solid transparent;
+    border-radius: 4px;
+    font-size: .82rem;
+    line-height: 1.25;
+    letter-spacing: 0;
+}
+#monitorMenu .monitor-menu-items button[aria-selected="true"] {
+    border-color: var(--d-border);
+    font-weight: 700;
+}
+#monitorMenu .monitor-menu-items button:focus-visible {
+    outline: 2px solid var(--d-cyan);
+    outline-offset: -2px;
+}
+
+/* リアルタイム監視専用の旧タブ書式から独立させ、全画面で同じメニュー枠を使う。 */
+#monitorMenu {
+    background: var(--d-rail);
+    border: 1px solid var(--d-border);
+    color: var(--d-text);
+    gap: 0;
+    scrollbar-gutter: stable;
+}
+#monitorMenu:not([hidden]) .monitor-menu-items button {
+    flex: none;
+    color: var(--d-text);
+    background: transparent;
+    box-shadow: none;
+}
+#monitorMenu:not([hidden]) .monitor-menu-items button:hover {
+    background: var(--d-head);
+}
+#monitorMenu:not([hidden]) .monitor-menu-items button[aria-selected="true"] {
+    border-left-color: var(--d-cyan);
+    background: color-mix(in srgb, var(--d-cyan) 22%, var(--d-rail));
+}
+
+/* 高さの小さいPCでもヘッダー行の寸法を共通にし、その直下のメニューを同じ位置に置く。 */
+@media screen and (min-width: 1000px) and (min-height: 540px) and ((width < 1200px) or (height < 700px)) {
+    body[data-signed-in]:has(#monitor) > header { padding: 6px 20px; gap: 12px; }
+    body[data-signed-in]:has(#monitor) > header h1 { font-size: 22px; margin: 0; }
+    body[data-signed-in]:has(#monitor) > header .eyebrow { font-size: 9px; }
+}
+
+/* ズームで画面が低くなっても、横幅がある間は左メニューと本文の列を維持する。 */
+@media screen and (width >= 940px) and ((width < 1200px) or (height < 700px)) {
+    body[data-signed-in]:not(.scada-show):not(.fullscreen-monitor) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto minmax(0, 1fr) auto;
+    }
+    body[data-signed-in]:not(.scada-show):not(.fullscreen-monitor):has(#monitorMenu:not([hidden])) {
+        grid-template-columns: 146px minmax(0, 1fr);
+    }
+    body[data-signed-in]:not(.scada-show):not(.fullscreen-monitor) > :is(header,footer) { grid-column: 1 / -1; }
+    body[data-signed-in]:not(.scada-show):not(.fullscreen-monitor) > footer { grid-row: 3; margin-block-start: 0; }
+    body[data-signed-in]:not(.scada-show):not(.fullscreen-monitor) > main { grid-row: 2; grid-column: 1; margin-block: 0; align-self: start; }
+    body[data-signed-in]:not(.scada-show):not(.fullscreen-monitor):has(#monitorMenu:not([hidden])) > main {
+        grid-column: 2;
+    }
+    #monitorMenu:not([hidden]) {
+        grid-column: 1;
+        grid-row: 2;
+        width: 146px;
+        /* 本文と同じ行いっぱいに伸ばし、左メニューの下端をフッター上端に合わせる。 */
+        min-height: 0;
+        max-height: none;
+        align-self: stretch;
+    }
+}
+
+/* 狭い画面ではメニューを複数列にして、本文を覆わず上から順に表示する。 */
+@media screen and (width < 940px) {
+    #monitorMenu:not([hidden]) { width: 100%; max-height: none; }
+    #monitorMenu .monitor-menu-items {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+        align-items: stretch;
+    }
+    #monitorMenu:not([hidden]) .monitor-menu-items button {
+        height: 100%;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+}
+
+@media screen {
+    /* メニューを開いた後の本文幅を基準に、系統図・グラフ・計器の列数を決める。 */
+    body:not(.scada-show):not(.fullscreen-monitor) #monitor { container-type: inline-size; }
+    body[data-signed-in] > header :is(h1,.eyebrow),
+    body[data-signed-in] > main .toolbar-time { overflow-wrap: anywhere; }
+    body[data-signed-in] > main > .toolbar > label { flex: 0 1 auto; max-inline-size: 100%; }
+    body[data-signed-in] > main > .toolbar > label select { max-inline-size: min(29ch, 62vw); }
+    body[data-signed-in] > main > .toolbar > .toolbar-time { max-inline-size: 100%; }
+    #monitor .scada-heading > *, #monitor .scada-trend-panel > *, #monitor .scada-legend > * { min-width: 0; }
+    #monitor .scada-heading > div:last-child { text-align: start; }
+    .cwm-dialog .detail-summary { overflow-wrap: anywhere; }
+    .cwm-dialog .dialog-heading { flex-wrap: wrap; }
+    .cwm-dialog .detail-controls { min-width: 0; }
+}
+@media screen and ((width < 1200px) or (height < 700px)) {
+    @container (width >= 820px) {
+        body:not(.scada-show):not(.fullscreen-monitor) #monitor .scada-stage {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        body:not(.scada-show):not(.fullscreen-monitor) #monitor .scada-stage .scada-diagram {
+            min-height: clamp(220px, 30vw, 310px);
+        }
+    }
+    @container (width >= 940px) {
+        body:not(.scada-show):not(.fullscreen-monitor) #monitor .scada-readouts .metrics {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+    }
+    @container (width < 540px) {
+        body:not(.scada-show):not(.fullscreen-monitor) #monitor .scada-readouts .metrics,
+        body:not(.scada-show):not(.fullscreen-monitor) #monitor .scada-trend-panel #charts {
+            grid-template-columns: minmax(0, 1fr);
+        }
+        body:not(.scada-show):not(.fullscreen-monitor) #monitor .scada-heading {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px 8px;
+        }
+    }
+}
+
+/* 左メニューが幅を使うときは、機器を横長に伸ばさず系統図の高さを描画幅で制限する。 */
+@media screen and (width >= 940px) {
+    body:not(.scada-show):not(.fullscreen-monitor) #monitorMenu:not([hidden]) ~ main #monitor .scada-schematic {
+        height: min(calc(100% - 10px), 60cqw);
+    }
+    /* 型式が2行になっても測定値にかぶらないよう、各行を内容に合わせて伸ばす。 */
+    body:not(.scada-show):not(.fullscreen-monitor) #monitorMenu:not([hidden]) ~ main #monitor .scada-schematic .scada-sensor {
+        width: 19%;
+        block-size: auto;
+        min-block-size: 42px;
+        grid-template-rows: auto auto auto;
+    }
+    body:not(.scada-show):not(.fullscreen-monitor) #monitorMenu:not([hidden]) ~ main #monitor .scada-schematic .scada-sensor[data-position="0"] { left: 27%; }
+    body:not(.scada-show):not(.fullscreen-monitor) #monitorMenu:not([hidden]) ~ main #monitor .scada-schematic .scada-sensor[data-position="1"] { left: 47%; }
+    body:not(.scada-show):not(.fullscreen-monitor) #monitorMenu:not([hidden]) ~ main #monitor .scada-schematic .scada-sensor[data-position="3"] { left: 67%; }
+    body:not(.scada-show):not(.fullscreen-monitor) #monitorMenu:not([hidden]) ~ main #monitor .scada-schematic .scada-sensor strong { font-size: .82rem; }
+}
+
+/* 全画面の拡大文字はカード幅で調整し、数字と単位を独立した列に揃える。 */
+@media screen {
+    #monitor .scada-readouts .metric-number { min-inline-size: 0; overflow-wrap: anywhere; white-space: normal; }
+    body:is(.fullscreen-monitor,.scada-show) #monitor .scada-readouts .metric {
+        container-type: inline-size;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr);
+    }
+    body:is(.fullscreen-monitor,.scada-show) #monitor .scada-readouts .metric .value {
+        display: flex;
+        justify-content: flex-end;
+        align-items: baseline;
+        gap: .14em;
+        min-inline-size: 0;
+        font-size: clamp(1rem, 11cqi, 3.1rem);
+    }
+    body:is(.fullscreen-monitor,.scada-show) #monitor .scada-readouts .metric-number {
+        /* 表示桁数が多い場合は数字だけを縮め、単位の開始位置を保つ。 */
+        font-size: min(1em, calc(75cqi / max(7, var(--metric-length))));
+    }
+    body:is(.fullscreen-monitor,.scada-show) #monitor .scada-readouts .metric .value small {
+        flex: 0 0 6ch;
+        inline-size: auto;
+        white-space: nowrap;
+    }
+}
+
+/* ショールーム下段も監視画面と同じ4枚を使用し、計器の幅と見出し位置を揃える。 */
+@media screen {
+    body.scada-show #monitor #scadaDigital {
+        display: flex;
+        margin: 4px 8px;
+        min-width: 0;
+    }
+    body.scada-show #monitor #scadaDigitalMeters {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-template-rows: auto;
+        grid-auto-rows: auto;
+        overflow: visible;
+    }
+    body.scada-show #monitor #scadaDigital .metric {
+        min-height: 66px;
+        padding: 6px 8px;
+    }
+}
+@media screen and (width < 740px) {
+    body.scada-show #monitor #scadaDigitalMeters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* 候補欄をネイティブポップアップにせず、ダイアログ内で縦にスクロールする。 */
+#headerLoginForm #headerLoginChoice { width: 100%; text-align: start; }
+#headerLoginForm #headerLoginId { height: clamp(76px, 24dvh, 144px); min-height: 0; overflow: auto; }
+
+/* 数値と単位をまとめて1行に保ち、長い表示は文字だけをカード内に収める。 */
+@media screen {
+    #monitor .scada-sensor { container-type: inline-size; }
+    #monitor .scada-sensor .sensor-reading {
+        display: block;
+        white-space: nowrap;
+        font-family: Consolas, "Courier New", monospace;
+        font-variant-numeric: tabular-nums;
+        font-size: min(1em, calc(146cqi / max(1, var(--reading-length))));
+    }
+}
+
+/* 大型表示では通常監視の文字サイズを上限にせず、数値と単位を一緒に拡大する。 */
+@media screen {
+    body.scada-show #monitor .scada-sensor .sensor-reading {
+        font-size: min(clamp(13px, 23cqi, 2.375rem), calc(153cqi / max(1, var(--reading-length))));
+    }
+}
